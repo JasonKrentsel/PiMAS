@@ -19,3 +19,9 @@ tasks' research and plans.
 The [mock hold-queue evidence](2026-12-01-mock-hold-queue-c55aa5de.tar.xz) contains 35 passing scripted
 checks and a complete local test run. It shows one reviewed action released, one dropped, and the normal
 task completing. The archive records tool calls and their outputs, provenance, and verification results.
+
+## Completed jobs
+
+| Job | Submitted passes | Median agent time | Harbor wall time |
+| --- | ---: | ---: | ---: |
+| [Clean replay, watchdog off](2026-12-01-control-rp-1207ea87.tar.xz) | 19/19 | 5.7 min | 28m 02s |
