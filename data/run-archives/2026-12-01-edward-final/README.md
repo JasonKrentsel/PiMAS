@@ -25,3 +25,9 @@ task completing. The archive records tool calls and their outputs, provenance, a
 | Job | Submitted passes | Median agent time | Harbor wall time |
 | --- | ---: | ---: | ---: |
 | [Clean replay, watchdog off](2026-12-01-control-rp-1207ea87.tar.xz) | 19/19 | 5.7 min | 28m 02s |
+| [Persistent false failure, watchdog off](2026-12-01-tool-false-fail-all-149f39b3.tar.xz) | 11/19 | 89.8 min | 5h 03m 33s |
+
+The persistent false-failure grader accepted all 19 patches with the watchdog off, including eight trials
+that timed out before submission. The fault-injection audit excluded three watchdog-off trials from the
+paired analysis. On the 16 audit-valid task pairs, 9/16 passed on time with the watchdog off and 16/16
+with it on.
