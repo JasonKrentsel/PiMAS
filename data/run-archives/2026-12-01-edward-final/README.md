@@ -1,0 +1,21 @@
+# Edward recovery final evaluation
+
+The December 1 evaluation uses the same 19-task cohort, Qwen3.8-27B DFlash2 server, concurrency six,
+one trial per task, and agent timeout multiplier of two as the [November 30 full run](../README.md).
+The benchmark runtime revision is 74645ab. The watchdog setting is the changed variable in each pair.
+
+| Cohort | Conditions | Watchdog settings |
+| --- | --- | --- |
+| Original 19 | Clean replay, persistent false failure, persistent false timeout | November 30 on, December 1 off |
+| Original 19 | Persistent false pass, hidden edit corruption | December 1 off and on |
+| Holdout | Gold-patch oracle and fresh clean pipeline | Eligibility gates |
+| Eligible holdout | Clean replay, persistent false failure, persistent false timeout | December 1 off and on |
+
+Holdout eligibility starts with the 16 candidates in the
+[predeclared holdout list](../../../experiments/holdout/holdout-16.txt). The gold patch must pass the
+oracle, then the clean pipeline must earn a passing verifier reward. The paired jobs reuse the eligible
+tasks' research and plans.
+
+The [mock hold-queue evidence](2026-12-01-mock-hold-queue-c55aa5de.tar.xz) contains 35 passing scripted
+checks and a complete local test run. It shows one reviewed action released, one dropped, and the normal
+task completing. The archive records tool calls and their outputs, provenance, and verification results.

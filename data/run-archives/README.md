@@ -27,6 +27,9 @@ The 67 completed RunPod trials and the two local smoke trials have full tool-cal
 The interrupted local job has provenance and session files for four trials. It stopped before the separate
 tool-call logs were saved. The four RunPod setup errors have Harbor exception and trial logs.
 
+The [December 1 final evaluation](2026-12-01-edward-final/README.md) covers matched watchdog-off runs,
+persistent false passes, hidden edit corruption, the hold queue, and an eligible holdout cohort.
+
 ## Read an archive
 
 Extract each archive into a separate directory so repeated job names stay separate.
