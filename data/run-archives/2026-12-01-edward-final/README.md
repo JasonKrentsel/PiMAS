@@ -36,3 +36,6 @@ The persistent false-failure grader accepted all 19 patches with the watchdog of
 that timed out before submission. The fault-injection audit excluded three watchdog-off trials from the
 paired analysis. On the 16 audit-valid task pairs, 9/16 passed on time with the watchdog off and 16/16
 with it on.
+
+The [holdout oracle](2026-12-01-holdout-oracle-b67bf18c.tar.xz) passed all 16 gold patches in 14.9 minutes.
+All 16 candidates advanced to the fresh clean-pipeline gate.
