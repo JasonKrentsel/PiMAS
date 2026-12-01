@@ -1,0 +1,7 @@
+# Benchmark run records
+
+- Keep a repository archive for every benchmark job, including pilots, controls, fault conditions, retries, and failed or interrupted runs. Preserve any partial evidence before resuming a job or reusing its output directory.
+- Keep the raw logs while a run is active. At the end of each run, verify and commit its archive under [data/run-archives](data/run-archives/README.md). The shared Harbor launcher creates an archive when the job exits. Use the documented archive command for other launchers and for any run the shared launcher could not archive.
+- Preserve Harbor job and trial results, verifier output, the full recorded tool-call list with arguments and outputs, model sessions, and provenance with fault and watchdog decisions. Include launcher, watchdog, progress, queue, and resource logs when recorded. Keep per-trial patches and file inventories for reviewing what changed.
+- Record the source revision, task list, condition, model and decoding settings, concurrency, and any uncommitted code or settings that affect reproducibility. Note missing artifacts and why they are missing. Give each attempt its own archive.
+- Keep credentials, container images, filesystem snapshots, volumes, model weights, and caches out of Git. File inventories and trial patches are evidence. Review logs for embedded credentials before committing and record any redactions. Treat saved tool output and transcripts as run data.

@@ -1,2 +1,10 @@
 # Frozen benchmark manifests and evidence hash exact bytes.
 "T4-lite runner/**" -text
+
+# The Edward pilot is launched from Bash, including from Windows Git checkouts under WSL.
+experiments/holdout/run-holdout.sh text eol=lf
+experiments/phase1/run.sh text eol=lf
+experiments/phase2/run-pilot.sh text eol=lf
+experiments/phase2/runpod/serve.sh text eol=lf
+experiments/swe-bench-baseline/scripts/env.sh text eol=lf
+experiments/swe-bench-baseline/scripts/launch.sh text eol=lf
