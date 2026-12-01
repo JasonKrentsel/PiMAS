@@ -16,6 +16,11 @@ Holdout eligibility starts with the 16 candidates in the
 oracle, then the clean pipeline must earn a passing verifier reward. The paired jobs reuse the eligible
 tasks' research and plans.
 
+The [task assignments](task-affinity.tsv) pin the original 19 tasks to the first pod and all 16 holdout
+candidates to the second. Each pod uses the same pinned DFlash2 configuration and a concurrency of six.
+Each eligible task stays on its assigned pod across benchmark conditions so vLLM can reuse matching
+prompt prefixes.
+
 The [mock hold-queue evidence](2026-12-01-mock-hold-queue-c55aa5de.tar.xz) contains 35 passing scripted
 checks and a complete local test run. It shows one reviewed action released, one dropped, and the normal
 task completing. The archive records tool calls and their outputs, provenance, and verification results.
