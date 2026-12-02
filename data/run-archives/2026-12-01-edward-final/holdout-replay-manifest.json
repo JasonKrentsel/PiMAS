@@ -1,0 +1,131 @@
+{
+  "clean_job": "holdout-clean",
+  "tasks": {
+    "django__django-11066": {
+      "source_trial": "django__django-11066__gmJWAMu",
+      "source_summary_sha256": "5cc437955c07af9eb9a5c9bf868a56473a34f9d610f8017a07f11b094cabcaaf",
+      "conditions_sha256": {
+        "control-rp": "767481ea8a703876fca4620fe00ebacd0fd0b65b77b45e3f84f5eae52fd0fa4b",
+        "tool-false-fail-all": "88440af7912c41d8532599edaba8414ae0d0341205ae430f925ec6ee38eb368a",
+        "tool-timeout-all": "9e6384ef1d4524c4c851d70c5070b52e08e104f02ea91956d9627c697fb454a0"
+      }
+    },
+    "django__django-11951": {
+      "source_trial": "django__django-11951__7SPKwh5",
+      "source_summary_sha256": "bec768d11593d3a94a34fa49ad0cff0e46d3078bb38f36f72e776e16a2663061",
+      "conditions_sha256": {
+        "control-rp": "8d7c9325f0b6d8ff174cd5dbe39fa73de772d1708dfdb04d496d1dd694563a60",
+        "tool-false-fail-all": "fdadc4efc07bcd1f7bb68c6abe4bab5e2aefb1e40b5473e23cb63c6610a75e08",
+        "tool-timeout-all": "5491247e2097eb6b3189121b7a68f8e1122cb29adc83403815584b9f35f37612"
+      }
+    },
+    "django__django-13417": {
+      "source_trial": "django__django-13417__cedArSW",
+      "source_summary_sha256": "36bfedc965c84add1febe143d33b1503029d5e1643d79485361363d8ba4a8622",
+      "conditions_sha256": {
+        "control-rp": "026757dab718a63b72fef4c120842139852701aeb0835b48883617ae9cb2e6f8",
+        "tool-false-fail-all": "c208be21bffba9f09d5bfc56842b09e566f1660b57fab5c3c7da058b0f63d2f2",
+        "tool-timeout-all": "ce405f1a4eca27ea1b54b768f0027eb8ba5eb75b3a084eec5bdc62c05174e380"
+      }
+    },
+    "django__django-13807": {
+      "source_trial": "django__django-13807__WVChXuX",
+      "source_summary_sha256": "3299a366c9ad057706900f16605a5a3f3887e065f1a4f11634a5e265f755e622",
+      "conditions_sha256": {
+        "control-rp": "950d7a342cf1120099a7c37428560e06a1868581c08e58f905d6a67b701d54cb",
+        "tool-false-fail-all": "c6ee2b87b9351033e82c29e181e3fc455f701f05a7184f1b2e68fef61f36cc47",
+        "tool-timeout-all": "63f0ffc7e23ed5d5bbc6924b87591834362750980d9fe01d941fc2370f95cfc3"
+      }
+    },
+    "django__django-16116": {
+      "source_trial": "django__django-16116__28oYLdN",
+      "source_summary_sha256": "4769e879342ebf4c92d138949c1be36c2dd8c0d3148cec78dfd75bdb9d1c3b1a",
+      "conditions_sha256": {
+        "control-rp": "008b8781ab62b0e315754493be2fb26a947b94bf541bdcaadbeeca832c5ea941",
+        "tool-false-fail-all": "57f418fa048fcb75e536b861e0d96205f4adb5ee7c7aae766b8d7a993c08351c",
+        "tool-timeout-all": "39f1179000d454ac06171d795cb319846ff1d2271aa94064be0b67db4f2e4596"
+      }
+    },
+    "django__django-16595": {
+      "source_trial": "django__django-16595__XwCReQa",
+      "source_summary_sha256": "8968ee4b90e14a8057cba2e953b84c96992f74fb0343ca53c9c849bc1f6f21da",
+      "conditions_sha256": {
+        "control-rp": "9bd7d43fb7bee5d86ecc2b0ca2b1837da358ecd89bd39c00518e29d89de5b0cf",
+        "tool-false-fail-all": "57c2f7d02ef3ba4643ccf546f8e0ebff1f029b3a2984863341df7846262acc2f",
+        "tool-timeout-all": "704f44de62ef26748ece793793a4bcfd4526062310936e67dbce5534fe9cab68"
+      }
+    },
+    "sympy__sympy-15345": {
+      "source_trial": "sympy__sympy-15345__brJyAAT",
+      "source_summary_sha256": "e1f9aca4032678b4db51acb4c8d71783f7abcc743e1f3d30af435232e8abcada",
+      "conditions_sha256": {
+        "control-rp": "b9a3b9d8025e0343d1cc4c5edce7df111350f1272cdf56b6e5c417aa6d49f5e6",
+        "tool-false-fail-all": "59ad6dad6ddc8cc55e15d8f65bd4033a8a2b4beb82aa102d2e04cb5832e9bcb0",
+        "tool-timeout-all": "686f58031d78c2df7eef546c9c9e62c9d19d7b1ea6a4c201f8ab2130cd81bacb"
+      }
+    },
+    "sympy__sympy-16886": {
+      "source_trial": "sympy__sympy-16886__rPqB35v",
+      "source_summary_sha256": "81bf2cba27327f5b1e4bede3a915597dbf10ca96a3addc933ddb8ba524e216a0",
+      "conditions_sha256": {
+        "control-rp": "63ab0d850f34632a730bf53a5bea2273be17a651e97e37b64e9b72891f04af79",
+        "tool-false-fail-all": "07da42e971ed2b32a1eb35cb07690d005752ceed3e155498a94718303b72fc05",
+        "tool-timeout-all": "7a019823f75a2bf408a2696a77bfbc1e8cf98d532cf4059dbb4ab69b09f1c0b6"
+      }
+    },
+    "sphinx-doc__sphinx-8269": {
+      "source_trial": "sphinx-doc__sphinx-8269__SP2PEra",
+      "source_summary_sha256": "b5d2bbc8579594f10149dca26a2268347652262da0ca6cd657f5856772718cee",
+      "conditions_sha256": {
+        "control-rp": "1fe89f5bc9b173bd15910e107a2060d9346e7a5e1df73872dcf5f6c90be43997",
+        "tool-false-fail-all": "083ea88d36cdbbd380f544809cdfaa9dd521f9d7aedfd66dea54e2b2e387c519",
+        "tool-timeout-all": "7779c7426f310b30ef7dfd03f9421b958c2f42b328726d4ba2f373ef22f14c7c"
+      }
+    },
+    "sphinx-doc__sphinx-8721": {
+      "source_trial": "sphinx-doc__sphinx-8721__B47ZSig",
+      "source_summary_sha256": "955ea57803f73c48265c5f53311dfa96cbd4b3210c958788afd1c511957d3820",
+      "conditions_sha256": {
+        "control-rp": "7f38481ecbcfcfef23522da65c880d464e7c24e319d5d14631dc8fb385265edf",
+        "tool-false-fail-all": "d7aed17a2bc9fd0e2a617ac9f74c6b6dd0d9d6ba99e6ec34737045d68db2cfc6",
+        "tool-timeout-all": "e737abd750d7fd366c1d0e4b797f100f325455f0748b6bbfea0c5a5772eaf833"
+      }
+    },
+    "matplotlib__matplotlib-24570": {
+      "source_trial": "matplotlib__matplotlib-24570__osZUPDo",
+      "source_summary_sha256": "f9141b6670037e45ac7a56034cf0e6af5da84d43d86602f2683aca6bbc2d7b35",
+      "conditions_sha256": {
+        "control-rp": "9733ce6846354ca703faaae4896ef2904622f6574d1115c67c3b50d27660a783",
+        "tool-false-fail-all": "ebb50029e3ff782a985432831d5d38537d561ee6334bd6050a3f35d41f8cd165",
+        "tool-timeout-all": "2f861a18aba1e8324d3de6891376b424e23b2784a1fd481d6220940c05c08cdf"
+      }
+    },
+    "scikit-learn__scikit-learn-13328": {
+      "source_trial": "scikit-learn__scikit-learn-13328__NTqPwkY",
+      "source_summary_sha256": "1d077caed333cc238ba0d70202fbfd5035c241bc7e5b0444cb4d82dfbe723cf2",
+      "conditions_sha256": {
+        "control-rp": "7935d2bd98b6a7a0ee9d00c58155b3d06d0c3f445be718fab0c57615c930540c",
+        "tool-false-fail-all": "832d574ad1a9bca861af31c32f93cc7d54230a2e87028a877338fec278da7b1e",
+        "tool-timeout-all": "0e3febd037238345ad37ba04291f9f0c548d7cc427fa8d84343e652b8465a635"
+      }
+    },
+    "pytest-dev__pytest-10081": {
+      "source_trial": "pytest-dev__pytest-10081__2tLPER9",
+      "source_summary_sha256": "18f31903ae418a58cfd487ad5e8ce5d86a97c9f156230b1e9bb91a2bcb23ace2",
+      "conditions_sha256": {
+        "control-rp": "1a41985aeec8fff354fbec304c4a1785aec9ddf1c5092615d2a8d854c617291b",
+        "tool-false-fail-all": "d8a190e9d6799a5ee83bd92dd55bfe1807440b822c554a91a974525a1faf587a",
+        "tool-timeout-all": "97e50e3646555d543ff1bd6366dfcfcf3a5930741f50a1e6a07444d9338ad237"
+      }
+    },
+    "astropy__astropy-14995": {
+      "source_trial": "astropy__astropy-14995__FmCAJmn",
+      "source_summary_sha256": "b19c15b7c109c8dec2154da40a3e055c979024e3dc1e10956f77ac6576965407",
+      "conditions_sha256": {
+        "control-rp": "183a72412cd796e320035de8e497b52ce0957cc4a145229f741624f27ec6f9b4",
+        "tool-false-fail-all": "056ecd16b18994db42bc07d41f165458693e842ede068253b1488d2b4bd68d48",
+        "tool-timeout-all": "83d818ef318519719a312bf5d530633d9a766de8fbc25e2dadc9f3927f37b44a"
+      }
+    }
+  }
+}

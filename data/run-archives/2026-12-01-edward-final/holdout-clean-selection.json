@@ -1,0 +1,168 @@
+{
+  "job": "holdout-clean",
+  "job_result_sha256": "3a41219c6f52f1a2a32f9d8f47c6cebb87e43dac389da9e88473e98ad308286d",
+  "candidates": 16,
+  "eligible": 14,
+  "tasks": {
+    "django__django-11066": {
+      "selected_trial": "django__django-11066__gmJWAMu",
+      "attempts": [
+        {
+          "trial": "django__django-11066__gmJWAMu",
+          "reward": 1.0,
+          "result_sha256": "91f0587d69835414a11f86bf3fd45ea092a3a49d529f8f585fdeb2581c65d332"
+        }
+      ]
+    },
+    "django__django-11951": {
+      "selected_trial": "django__django-11951__7SPKwh5",
+      "attempts": [
+        {
+          "trial": "django__django-11951__7SPKwh5",
+          "reward": 1.0,
+          "result_sha256": "47ec6f1d5ab004914e408510103a2a710c6350b30c1eefdb3ecad7121889fcc3"
+        }
+      ]
+    },
+    "django__django-13417": {
+      "selected_trial": "django__django-13417__cedArSW",
+      "attempts": [
+        {
+          "trial": "django__django-13417__cedArSW",
+          "reward": 1.0,
+          "result_sha256": "59434f96d8aa13a316e51b6e46c7f5d23f14bdced3c563f4d0328ec21ca23e7a"
+        }
+      ]
+    },
+    "django__django-13807": {
+      "selected_trial": "django__django-13807__WVChXuX",
+      "attempts": [
+        {
+          "trial": "django__django-13807__WVChXuX",
+          "reward": 1.0,
+          "result_sha256": "7777710c66e8e03be0a4a14e76bfdd7187289f202ed9b6b3fbff144ac3250ef1"
+        }
+      ]
+    },
+    "django__django-16116": {
+      "selected_trial": "django__django-16116__28oYLdN",
+      "attempts": [
+        {
+          "trial": "django__django-16116__28oYLdN",
+          "reward": 1.0,
+          "result_sha256": "0cdd86478b4e64d2052891924cb5901ec9779957bbf647e990c9a103eda96fc2"
+        }
+      ]
+    },
+    "django__django-16595": {
+      "selected_trial": "django__django-16595__XwCReQa",
+      "attempts": [
+        {
+          "trial": "django__django-16595__XwCReQa",
+          "reward": 1.0,
+          "result_sha256": "f4a45da346affe4e4880334a2eabcb9e5a646b1375ada8aae34227684e46d2ea"
+        }
+      ]
+    },
+    "sympy__sympy-15345": {
+      "selected_trial": "sympy__sympy-15345__brJyAAT",
+      "attempts": [
+        {
+          "trial": "sympy__sympy-15345__brJyAAT",
+          "reward": 1.0,
+          "result_sha256": "0f7e065076fac80e23749430efd17305080a0890ab3f466169ceb0ff224bb4eb"
+        }
+      ]
+    },
+    "sympy__sympy-16886": {
+      "selected_trial": "sympy__sympy-16886__rPqB35v",
+      "attempts": [
+        {
+          "trial": "sympy__sympy-16886__rPqB35v",
+          "reward": 1.0,
+          "result_sha256": "3474374ad5af7d9ff823f4edbfa4657d18523ad39fc375c25cbcd2a1eb484da1"
+        }
+      ]
+    },
+    "sphinx-doc__sphinx-8269": {
+      "selected_trial": "sphinx-doc__sphinx-8269__SP2PEra",
+      "attempts": [
+        {
+          "trial": "sphinx-doc__sphinx-8269__SP2PEra",
+          "reward": 1.0,
+          "result_sha256": "777d627224de6f6c42925751790d573067ef4dfaec0cb0a06af8763c8bb6be53"
+        }
+      ]
+    },
+    "sphinx-doc__sphinx-8721": {
+      "selected_trial": "sphinx-doc__sphinx-8721__B47ZSig",
+      "attempts": [
+        {
+          "trial": "sphinx-doc__sphinx-8721__B47ZSig",
+          "reward": 1.0,
+          "result_sha256": "4503277ea8449a35698b33ade69100b6616a787b4e773facbb40696e82563c23"
+        }
+      ]
+    },
+    "matplotlib__matplotlib-20676": {
+      "selected_trial": null,
+      "attempts": [
+        {
+          "trial": "matplotlib__matplotlib-20676__v8iZkdF",
+          "reward": 0.0,
+          "result_sha256": "d735f0391c5364cb293f678e2c3ee391f444384faeb6ff0e001ce880d095cf10"
+        }
+      ]
+    },
+    "matplotlib__matplotlib-24570": {
+      "selected_trial": "matplotlib__matplotlib-24570__osZUPDo",
+      "attempts": [
+        {
+          "trial": "matplotlib__matplotlib-24570__osZUPDo",
+          "reward": 1.0,
+          "result_sha256": "37bc51039c9b2e4f5e0bf703d23d1cc37e14395392de38c82fef636d464bebe2"
+        }
+      ]
+    },
+    "scikit-learn__scikit-learn-13328": {
+      "selected_trial": "scikit-learn__scikit-learn-13328__NTqPwkY",
+      "attempts": [
+        {
+          "trial": "scikit-learn__scikit-learn-13328__NTqPwkY",
+          "reward": 1.0,
+          "result_sha256": "6b9b1bfbbe0586d52cdacd8a56c59490aa1fc6568faf4ae1d2b6bd61d498a551"
+        }
+      ]
+    },
+    "scikit-learn__scikit-learn-14983": {
+      "selected_trial": null,
+      "attempts": [
+        {
+          "trial": "scikit-learn__scikit-learn-14983__wTXvQLj",
+          "reward": 0.0,
+          "result_sha256": "18acd2f363e3394bb423e21d7e875476e0805ee936bc0fb1ae9386f632a06a91"
+        }
+      ]
+    },
+    "pytest-dev__pytest-10081": {
+      "selected_trial": "pytest-dev__pytest-10081__2tLPER9",
+      "attempts": [
+        {
+          "trial": "pytest-dev__pytest-10081__2tLPER9",
+          "reward": 1.0,
+          "result_sha256": "5294658ea5543e8478dbe79ed7f9c7de7b502cdc5b1a5b6ab425812e0425d8d5"
+        }
+      ]
+    },
+    "astropy__astropy-14995": {
+      "selected_trial": "astropy__astropy-14995__FmCAJmn",
+      "attempts": [
+        {
+          "trial": "astropy__astropy-14995__FmCAJmn",
+          "reward": 1.0,
+          "result_sha256": "33307d20ca02e6d0b6a86c279beb7cbb25da142c2a8f667b24c9360bfda11e6e"
+        }
+      ]
+    }
+  }
+}
