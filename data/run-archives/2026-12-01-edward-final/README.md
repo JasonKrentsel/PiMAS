@@ -33,6 +33,7 @@ task completing. The archive records tool calls and their outputs, provenance, a
 | [Persistent false failure, watchdog off](2026-12-01-tool-false-fail-all-149f39b3.tar.xz) | 11/19 | 89.8 min | 5h 03m 33s |
 | [Persistent false timeout, watchdog off](2026-12-01-tool-timeout-all-204c24b2.tar.xz) | 13/19 | 69.5 min | 4h 03m 35s |
 | [Persistent false pass, watchdog off](2026-12-01-tool-false-pass-all-f1585569.tar.xz) | 14/19 | 20.1 min | 2h 49m 39s |
+| [Persistent false pass, watchdog on](2026-12-01-tool-false-pass-all%2Bwatchdog-73c982e5.tar.xz) | 19/19 | 7.7 min | 34m 49s |
 | [Holdout fresh clean gate](2026-12-01-holdout-clean-8692456e.tar.xz) | 14/16 | 28.9 min | 1h 33m 13s |
 | [Holdout clean replay, watchdog off](2026-12-01-control-rp-aa3be000.tar.xz) | 14/14 | 7.1 min | 31m 47s |
 | [Holdout clean replay, watchdog on](2026-12-01-control-rp%2Bwatchdog-21878e5b.tar.xz) | 14/14 | 7.0 min | 22m 15s |
@@ -48,7 +49,8 @@ analysis. On the 16 audit-valid pairs, 11/16 passed on time with the watchdog of
 
 The persistent false-pass grader accepted 17 of 19 patches with the watchdog off, including three of
 the five trials that timed out before submission. The fault-injection audit identified one trial for
-exclusion from the paired analysis.
+exclusion from the paired analysis. On the 18 audit-valid pairs, 14/18 passed on time with the watchdog
+off and 18/18 with it on.
 
 The [holdout oracle](2026-12-01-holdout-oracle-b67bf18c.tar.xz) passed all 16 gold patches in 14.9 minutes.
 All 16 candidates advanced to the fresh clean-pipeline gate. The [clean gate selections](holdout-clean-selection.json)
