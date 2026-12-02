@@ -7,9 +7,9 @@ The benchmark runtime revision is 74645ab. The watchdog setting is the changed v
 The evaluation finished at 1:22 a.m. Pacific on December 2. All 249 new trials across 15 jobs reached
 a terminal result. The [completed jobs table](#completed-jobs) shows combined trial time, wall time
 at six concurrency, and input, cache-read, and output tokens for each job. Its token totals cover the
-233 model-backed trials in this evaluation. The [final comparison](comparison.md) also includes 57
-November 30 reference trials and reports on-time submissions, accepted patches, audited pairs, and
-watchdog activity.
+233 model-backed trials in this evaluation. The final comparison includes 57 November 30 reference
+trials and shows watchdog-off and watchdog-on results side by side. [Pass rates](comparison.md#pass-rates) ·
+[Time spent](comparison.md#time-spent) · [Tokens spent](comparison.md#tokens-spent)
 
 The [campaign context archive](2026-12-02-campaign-context-f1bbc404.tar.xz) has both lane settings,
 queue and launcher logs, eligibility and replay inputs, and the comparison script. The per-job
