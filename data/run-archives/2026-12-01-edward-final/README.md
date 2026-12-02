@@ -4,6 +4,13 @@ The December 1 evaluation uses the same 19-task cohort, Qwen3.8-27B DFlash2 serv
 one trial per task, and agent timeout multiplier of two as the [November 30 full run](../README.md).
 The benchmark runtime revision is 74645ab. The watchdog setting is the changed variable in each pair.
 
+The evaluation finished at 1:22 a.m. Pacific on December 2. All 249 new trials across 15 jobs reached
+a terminal result. The [final comparison](comparison.md) also includes 57 November 30 reference
+trials and reports on-time submissions, accepted patches, audited pairs, and watchdog activity.
+The [campaign context archive](2026-12-02-campaign-context-f1bbc404.tar.xz) has both lane settings,
+queue and launcher logs, eligibility and replay inputs, and the comparison script. The per-job
+archives contain the recorded tool traces, model sessions, verifier output, patches, and resource logs.
+
 | Cohort | Conditions | Watchdog settings |
 | --- | --- | --- |
 | Original 19 | Clean replay, persistent false failure, persistent false timeout | November 30 on, December 1 off |
@@ -42,6 +49,7 @@ task completing. The archive records tool calls and their outputs, provenance, a
 | [Holdout persistent false failure, watchdog off](2026-12-01-tool-false-fail-all-e42d36a4.tar.xz) | 10/14 | 72.4 min | 3h 08m 45s |
 | [Holdout persistent false failure, watchdog on](2026-12-01-tool-false-fail-all%2Bwatchdog-0783d83d.tar.xz) | 14/14 | 10.6 min | 27m 31s |
 | [Holdout persistent false timeout, watchdog off](2026-12-01-tool-timeout-all-00873bf6.tar.xz) | 13/14 | 60.4 min | 2h 50m 28s |
+| [Holdout persistent false timeout, watchdog on](2026-12-02-tool-timeout-all%2Bwatchdog-9271ebf5.tar.xz) | 14/14 | 8.2 min | 36m 46s |
 
 The persistent false-failure grader accepted all 19 patches with the watchdog off, including eight trials
 that timed out before submission. The fault-injection audit excluded three watchdog-off trials from the
@@ -71,3 +79,9 @@ In the holdout false-failure run with the watchdog off, the grader accepted all 
 trials timed out before submission. The fault-injection audit identified two trials for exclusion
 from the paired analysis. On the 12 audit-valid pairs, 9/12 passed on time with the watchdog off and
 12/12 with it on. The watchdog confirmed faults in 13 of 14 trials and rerouted 200 calls.
+
+In both holdout false-timeout arms, the grader accepted all 14 patches. One watchdog-off trial timed
+out before submission. The fault-injection audit excluded two trials from the paired analysis.
+On the 12 audit-valid pairs, on-time submissions improved from 11/12 to 12/12 and the paired median
+agent time fell by 51.9 minutes with the watchdog on. The watchdog confirmed faults in 13 of 14 trials
+and rerouted 238 calls.
