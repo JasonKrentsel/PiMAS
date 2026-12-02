@@ -31,11 +31,16 @@ task completing. The archive records tool calls and their outputs, provenance, a
 | --- | ---: | ---: | ---: |
 | [Clean replay, watchdog off](2026-12-01-control-rp-1207ea87.tar.xz) | 19/19 | 5.7 min | 28m 02s |
 | [Persistent false failure, watchdog off](2026-12-01-tool-false-fail-all-149f39b3.tar.xz) | 11/19 | 89.8 min | 5h 03m 33s |
+| [Persistent false timeout, watchdog off](2026-12-01-tool-timeout-all-204c24b2.tar.xz) | 13/19 | 69.5 min | 4h 03m 35s |
 
 The persistent false-failure grader accepted all 19 patches with the watchdog off, including eight trials
 that timed out before submission. The fault-injection audit excluded three watchdog-off trials from the
 paired analysis. On the 16 audit-valid task pairs, 9/16 passed on time with the watchdog off and 16/16
 with it on.
+
+The persistent false-timeout grader accepted 18 of 19 patches with the watchdog off. Six trials timed
+out before submission. The fault-injection audit excluded three watchdog-off trials from the paired
+analysis. On the 16 audit-valid pairs, 11/16 passed on time with the watchdog off and 16/16 with it on.
 
 The [holdout oracle](2026-12-01-holdout-oracle-b67bf18c.tar.xz) passed all 16 gold patches in 14.9 minutes.
 All 16 candidates advanced to the fresh clean-pipeline gate.
