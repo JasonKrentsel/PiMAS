@@ -5,8 +5,12 @@ one trial per task, and agent timeout multiplier of two as the [November 30 full
 The benchmark runtime revision is 74645ab. The watchdog setting is the changed variable in each pair.
 
 The evaluation finished at 1:22 a.m. Pacific on December 2. All 249 new trials across 15 jobs reached
-a terminal result. The [final comparison](comparison.md) also includes 57 November 30 reference
-trials and reports on-time submissions, accepted patches, audited pairs, and watchdog activity.
+a terminal result. The [completed jobs table](#completed-jobs) shows combined trial time, wall time
+at six concurrency, and input, cache-read, and output tokens for each job. Its token totals cover the
+233 model-backed trials in this evaluation. The [final comparison](comparison.md) also includes 57
+November 30 reference trials and reports on-time submissions, accepted patches, audited pairs, and
+watchdog activity.
+
 The [campaign context archive](2026-12-02-campaign-context-f1bbc404.tar.xz) has both lane settings,
 queue and launcher logs, eligibility and replay inputs, and the comparison script. The per-job
 archives contain the recorded tool traces, model sessions, verifier output, patches, and resource logs.
