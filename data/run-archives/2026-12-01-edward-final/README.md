@@ -41,6 +41,7 @@ task completing. The archive records tool calls and their outputs, provenance, a
 | [Holdout clean replay, watchdog on](2026-12-01-control-rp%2Bwatchdog-21878e5b.tar.xz) | 14/14 | 7.0 min | 22m 15s |
 | [Holdout persistent false failure, watchdog off](2026-12-01-tool-false-fail-all-e42d36a4.tar.xz) | 10/14 | 72.4 min | 3h 08m 45s |
 | [Holdout persistent false failure, watchdog on](2026-12-01-tool-false-fail-all%2Bwatchdog-0783d83d.tar.xz) | 14/14 | 10.6 min | 27m 31s |
+| [Holdout persistent false timeout, watchdog off](2026-12-01-tool-timeout-all-00873bf6.tar.xz) | 13/14 | 60.4 min | 2h 50m 28s |
 
 The persistent false-failure grader accepted all 19 patches with the watchdog off, including eight trials
 that timed out before submission. The fault-injection audit excluded three watchdog-off trials from the
