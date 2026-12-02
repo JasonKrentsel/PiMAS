@@ -35,9 +35,11 @@ task completing. The archive records tool calls and their outputs, provenance, a
 | [Persistent false pass, watchdog off](2026-12-01-tool-false-pass-all-f1585569.tar.xz) | 14/19 | 20.1 min | 2h 49m 39s |
 | [Persistent false pass, watchdog on](2026-12-01-tool-false-pass-all%2Bwatchdog-73c982e5.tar.xz) | 19/19 | 7.7 min | 34m 49s |
 | [Hidden edit corruption, watchdog off](2026-12-01-edit-corrupt-hidden-4cf0afe1.tar.xz) | 19/19 | 11.1 min | 48m 58s |
+| [Hidden edit corruption, watchdog on](2026-12-01-edit-corrupt-hidden%2Bwatchdog-b66d575b.tar.xz) | 19/19 | 6.4 min | 30m 53s |
 | [Holdout fresh clean gate](2026-12-01-holdout-clean-8692456e.tar.xz) | 14/16 | 28.9 min | 1h 33m 13s |
 | [Holdout clean replay, watchdog off](2026-12-01-control-rp-aa3be000.tar.xz) | 14/14 | 7.1 min | 31m 47s |
 | [Holdout clean replay, watchdog on](2026-12-01-control-rp%2Bwatchdog-21878e5b.tar.xz) | 14/14 | 7.0 min | 22m 15s |
+| [Holdout persistent false failure, watchdog off](2026-12-01-tool-false-fail-all-e42d36a4.tar.xz) | 10/14 | 72.4 min | 3h 08m 45s |
 
 The persistent false-failure grader accepted all 19 patches with the watchdog off, including eight trials
 that timed out before submission. The fault-injection audit excluded three watchdog-off trials from the
@@ -53,9 +55,16 @@ the five trials that timed out before submission. The fault-injection audit iden
 exclusion from the paired analysis. On the 18 audit-valid pairs, 14/18 passed on time with the watchdog
 off and 18/18 with it on.
 
+Both hidden edit-corruption runs passed all 19 tasks. Median agent time fell from 11.1 to 6.4 minutes
+with the watchdog on. The watchdog confirmed and repaired corruption on 14 trials.
+
 The [holdout oracle](2026-12-01-holdout-oracle-b67bf18c.tar.xz) passed all 16 gold patches in 14.9 minutes.
 All 16 candidates advanced to the fresh clean-pipeline gate. The [clean gate selections](holdout-clean-selection.json)
 identify the 14 tasks that qualified for the paired tests. The [replay manifest](holdout-replay-manifest.json)
 records the source trial and hashes for each qualifying task's replay inputs.
 Both clean replay controls passed all 14 tasks. The watchdog recorded zero confirmations, holds,
 or reroutes in the holdout control.
+
+In the holdout false-failure run with the watchdog off, the grader accepted all 14 patches. Four
+trials timed out before submission. The fault-injection audit identified two trials for exclusion
+from the paired analysis.
