@@ -34,6 +34,7 @@ task completing. The archive records tool calls and their outputs, provenance, a
 | [Persistent false timeout, watchdog off](2026-12-01-tool-timeout-all-204c24b2.tar.xz) | 13/19 | 69.5 min | 4h 03m 35s |
 | [Holdout fresh clean gate](2026-12-01-holdout-clean-8692456e.tar.xz) | 14/16 | 28.9 min | 1h 33m 13s |
 | [Holdout clean replay, watchdog off](2026-12-01-control-rp-aa3be000.tar.xz) | 14/14 | 7.1 min | 31m 47s |
+| [Holdout clean replay, watchdog on](2026-12-01-control-rp%2Bwatchdog-21878e5b.tar.xz) | 14/14 | 7.0 min | 22m 15s |
 
 The persistent false-failure grader accepted all 19 patches with the watchdog off, including eight trials
 that timed out before submission. The fault-injection audit excluded three watchdog-off trials from the
@@ -48,3 +49,5 @@ The [holdout oracle](2026-12-01-holdout-oracle-b67bf18c.tar.xz) passed all 16 go
 All 16 candidates advanced to the fresh clean-pipeline gate. The [clean gate selections](holdout-clean-selection.json)
 identify the 14 tasks that qualified for the paired tests. The [replay manifest](holdout-replay-manifest.json)
 records the source trial and hashes for each qualifying task's replay inputs.
+Both clean replay controls passed all 14 tasks. The watchdog recorded zero confirmations, holds,
+or reroutes in the holdout control.
