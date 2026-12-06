@@ -61,6 +61,8 @@ async function main(send: Send): Promise<PipelineResult> {
     mode: { type: "string", default: "pipeline" }, review: { type: "boolean", default: false },
     // Detect and repair faults while the agent works; see src/watchdog/README.md.
     watchdog: { type: "boolean", default: false },
+    // Recovery given the faulty result: redo | restart (src/oracle-recovery.ts); off when absent.
+    recovery: { type: "string" },
     "max-corrections": { type: "string", default: "1" },
     // Directory tracked for per-stage file changes inside the workspace; "none" disables it.
     "snapshot-root": { type: "string", default: "/" },
@@ -69,6 +71,7 @@ async function main(send: Send): Promise<PipelineResult> {
   } });
   if (!values.models || !values.agents || !values.state) throw new Error("Provide explicit --models, --agents, and --state");
   if (values.mode !== "pipeline" && values.mode !== "single") throw new Error("--mode must be pipeline or single");
+  if (values.recovery !== undefined && values.recovery !== "redo" && values.recovery !== "restart") throw new Error("--recovery must be redo or restart");
   const maxCorrections = Number(values["max-corrections"]);
   if (!Number.isInteger(maxCorrections) || maxCorrections < 0) throw new Error("--max-corrections must be a non-negative integer");
   const state = path.resolve(values.state);
@@ -138,6 +141,7 @@ async function main(send: Send): Promise<PipelineResult> {
       mode: values.mode,
       review: values.review,
       watchdog: values.watchdog,
+      ...(values.recovery ? { recovery: values.recovery as "redo" | "restart" } : {}),
       maxCorrections,
       snapshotRoot: values["snapshot-root"] === "none" ? null : values["snapshot-root"],
       ...(condition ? { condition } : {}),

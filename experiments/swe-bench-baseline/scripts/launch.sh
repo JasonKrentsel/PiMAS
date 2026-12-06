@@ -35,6 +35,8 @@ archive_logs=(--include "$log" --include "$guard")
 if [ -f "$tasks" ]; then archive_logs+=(--tasks "$tasks"); fi
 watch=$JOBS_DIR/$name.watch.log
 if [ -f "$watch" ]; then archive_logs+=(--include "$watch"); fi
+# Extra text records for the archive (space-separated paths), e.g. the uncommitted code the run used.
+for extra in ${PIMAS_ARCHIVE_INCLUDE:-}; do archive_logs+=(--include "$extra"); done
 if ! python3 "$scripts/archive-run.py" "$JOBS_DIR/$name" "${PIMAS_ARCHIVE_DIR:-$REPO_ROOT/data/run-archives}" \
   --revision "$revision" --harbor-exit "$rc" "${archive_logs[@]}"; then
   echo "Run archive failed; evidence remains in $JOBS_DIR." >&2

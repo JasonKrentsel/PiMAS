@@ -16,6 +16,9 @@ environment:
     PIMAS_REVIEW           1 to add the reviewer stage (default: 0)
     PIMAS_WATCHDOG         1 to detect and repair faults while the agent works (default: 0;
                            see PiMAS/src/watchdog/README.md)
+    PIMAS_RECOVERY         redo | restart: once the first executor submits, tell the pipeline which handoff the
+                           fault made faulty (with its correct value) and recover (default: none; see
+                           PiMAS/src/oracle-recovery.ts)
     PIMAS_MAX_CORRECTIONS  executor corrections after a rejection (default: 1)
     PIMAS_NODE             node executable (default: node)
     PIMAS_SNAPSHOT_ROOT    directory tracked for per-stage file changes (default: /; "none" disables)
@@ -77,6 +80,7 @@ class PimasAgent(BaseAgent):
             "mode": self._setting("PIMAS_MODE", "pipeline"),
             "review": self._setting("PIMAS_REVIEW", "0"),
             "watchdog": self._setting("PIMAS_WATCHDOG", "0"),
+            "recovery": self._setting("PIMAS_RECOVERY", ""),
             "max_corrections": self._setting("PIMAS_MAX_CORRECTIONS", "1"),
             "snapshot_root": self._setting("PIMAS_SNAPSHOT_ROOT", "/"),
             "run_snapshot": self._setting("PIMAS_RUN_SNAPSHOT", "1"),
@@ -120,6 +124,10 @@ class PimasAgent(BaseAgent):
             command.append("--review")
         if settings["watchdog"] not in ("0", "false", "False"):
             command.append("--watchdog")
+        if settings["recovery"]:
+            if settings["recovery"] not in ("redo", "restart"):
+                raise ValueError(f"PIMAS_RECOVERY must be redo or restart, not {settings['recovery']!r}")
+            command += ["--recovery", settings["recovery"]]
         condition = self._condition_file()
         if condition:
             command += ["--condition", str(condition)]
