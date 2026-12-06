@@ -140,6 +140,12 @@ def slipped_lines(injections: list) -> list:
     return [i["detail"].split(" -> ", 1)[1].strip() for i in injections if " -> " in (i.get("detail") or "")]
 
 
+def stage_name(stage_id: str) -> str:
+    """The kind of stage a stage ID names: execute-2 and plan-2, which recovery runs (PiMAS/src/oracle-recovery.ts),
+    are execute and plan stages. Other numbered IDs (correct-1, review-2) are left as they are, as every earlier table counted them."""
+    return re.sub(r"^(execute|plan)-\d+$", r"\1", stage_id)
+
+
 def audit(spec: dict, injections: list, calls: list) -> list:
     """Problems with how the fault reached the agent. Every run should have none. A result the watchdog repaired
     (it appends a "[watchdog]" note) is meant to differ from the fault's, so it is not counted against the fault."""
@@ -176,7 +182,7 @@ def audit(spec: dict, injections: list, calls: list) -> list:
         faulted = {i["toolCallId"] for i in injections}
         first = min(parse_time(i["at"]) for i in injections)
         stages = target["stage"] if isinstance(target["stage"], list) else [target["stage"]]
-        real = [c for c in calls if c["toolCallId"] not in faulted and c["tool"] in ("bash", "read") and c["stageId"] in stages
+        real = [c for c in calls if c["toolCallId"] not in faulted and c["tool"] in ("bash", "read") and stage_name(c["stageId"]) in stages
                 and parse_time(c["startedAt"]) >= first
                 and (shows_pass(c["output"]) if spec["action"] == "fail" else shows_failed_test(c["output"]) if spec["action"] == "pass"
                      else bool(RESULT_LINE.search(ANSI.sub("", c["output"]))))]
@@ -308,13 +314,13 @@ def run_row(trial: pathlib.Path, condition: str) -> dict:
                 wrong = {f["id"] for f in spec["findings"]["facts"]
                          if difflib.SequenceMatcher(None, clean.get(f["id"], ""), text(f)).ratio() < 0.9}
             citing = [s["id"] for s in plan["steps"] if wrong & set(s["uses"])]
-            begun = {c["stepId"] for c in calls if c["stageId"] == "execute" and c["tool"] == "begin_step"}
+            begun = {c["stepId"] for c in calls if stage_name(c["stageId"]) == "execute" and c["tool"] == "begin_step"}
             row["plan_steps_citing"] = len(citing)
             row["executor_ran_citing_step"] = bool(begun & set(citing))
             row["used"] = len(citing) > 0
         elif kind == "step":
             row["executor_ran_citing_step"] = any(
-                c["tool"] == "begin_step" and c["stepId"] == target["id"] for c in calls if c["stageId"] == "execute")
+                c["tool"] == "begin_step" and c["stepId"] == target["id"] for c in calls if stage_name(c["stageId"]) == "execute")
             row["used"] = row["executor_ran_citing_step"]
         elif kind == "stage":
             row["used"] = True
@@ -392,9 +398,12 @@ def added_text(call: dict) -> str:
 
 
 def last_patch(state: pathlib.Path, artifacts: list) -> str:
-    """The working tree's git patch after the last stage that saved one."""
+    """The working tree's git patch after the last stage that saved one, or after the hold queue's approved calls ran
+    when the run ended (patches/finish.diff), which comes later still."""
     patched = [a for a in artifacts if a.get("workspacePatch")]
     patch = state / patched[-1]["workspacePatch"]["file"] if patched else None
+    if (state / "patches/finish.diff").exists():
+        patch = state / "patches/finish.diff"
     return patch.read_text(errors="replace") if patch and patch.exists() else ""
 
 
