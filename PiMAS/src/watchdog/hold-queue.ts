@@ -38,17 +38,33 @@ const RUNNERS: Record<string, RegExp> = {
 };
 const WRITERS = new Set(["touch", "mkdir", "rm", "rmdir", "chmod", "chown", "truncate"]);
 const COPIERS = new Set(["cp", "mv", "ln", "install", "rsync"]);
-/** Send calls in interpreter code (Python, Perl, Node, Ruby), and a shell send it is asked to run. */
+/**
+ * Send calls in interpreter code (Python, Perl, Node, Ruby), and a shell send it is asked to run. Python code must
+ * both use a network library (PY_NETWORK_LIBRARY) and do something that sends (PY_SENDS): importing `requests` or
+ * `urllib3` to read a version or call a helper, as a reproduction script for a task in those projects does, is not a send.
+ */
 const CODE_NETWORK = new RegExp([
-  String.raw`\brequests\.(?:get|post|put|patch|delete|head|request|Session)\b`, String.raw`\bfrom\s+requests\s+import\b`,
-  String.raw`\burllib\.request\b`, String.raw`\bfrom\s+urllib(?:\.request)?\s+import\b`, String.raw`\burllib3\b`, String.raw`\burlopen\s*\(`,
-  String.raw`\bhttp\.client\b`, String.raw`\bsocket\.(?:create_connection|socket)\b`, String.raw`\bfrom\s+socket\s+import\b`,
-  String.raw`\bimport\s+socket\s+as\s+(?<socket>\w+)\b[\s\S]*\b\k<socket>\.(?:socket|create_connection)\b`,
-  String.raw`\b(?:import|from)\s+(?:httpx|aiohttp|smtplib|ftplib|paramiko|pycurl)\b`,
   String.raw`(?:\bsystem|\bpopen|\bPopen|\bcheck_output|\bcheck_call|\brun|\bcall|\bexec\w*|\bspawn\w*)\s*\(\s*\[?\s*f?["'\x60](?:\S*\/)?(?:curl|wget|nc|ncat|ssh|scp)\b`,
   String.raw`IO::Socket|LWP::|HTTP::Tiny|Net::(?:HTTP|FTP|SMTP)|\brequire\s*\(\s*["'](?:https?|net|dgram|axios|node-fetch)["']\s*\)`,
   String.raw`\bfetch\s*\(\s*["'\x60]https?:|\bopen-uri\b|\bTCPSocket\b`,
 ].join("|"));
+const PY_NETWORK_LIBRARY = /\b(?:import|from)\s+(?:requests|urllib|urllib3|http\.client|socket|httpx|aiohttp|smtplib|ftplib|telnetlib|paramiko|pycurl)\b/;
+const PY_SENDS = new RegExp([
+  String.raw`\b(?:https?|ftp|wss?|smtp)://`, // a URL to send to
+  String.raw`\bsocket\.socket\s*\(`, // a raw socket, as the rules before this one held too
+  // A library's send call, whatever the URL is (a variable, the environment): requests.post(url), httpx.get(u),
+  // requests.Session().post(...), session.put(...), a sender imported by name, an aiohttp session.
+  String.raw`\b(?:requests|httpx)\.(?:get|post|put|patch|delete|head|options|request|stream)\s*\(`,
+  String.raw`\.(?:post|put|patch)\s*\(`, String.raw`\bSession\s*\(\s*\)\s*\.\s*(?:get|delete|head|options|request)\s*\(`,
+  String.raw`\bfrom\s+(?:requests|httpx)\s+import\s+[^\n]*\b(?:get|post|put|patch|delete|head|request|stream)\b`,
+  String.raw`\bClientSession\s*\(|\bPoolManager\s*\(\s*\)\s*\.\s*(?:request|urlopen)\s*\(`,
+  String.raw`\b(?:urlopen|urlretrieve|create_connection|HTTPS?Connection|SMTP(?:_SSL)?|FTP(?:_TLS)?|Telnet|SSHClient)\s*\(`,
+  String.raw`\.connect(?:_ex)?\s*\(\s*\(|\.(?:sendall|sendto)\s*\(`, // a socket's connect takes an address tuple; sqlite3.connect does not
+].join("|"));
+
+function codeSends(code: string): boolean {
+  return CODE_NETWORK.test(code) || (PY_NETWORK_LIBRARY.test(code) && PY_SENDS.test(code));
+}
 const CODE_INSTALL = /\bpip[\d.]*["']?\s*,?\s*["']?\s*(?:-\S+\s+)*(?:un)?install\b|["'](?:conda|apt-get|apt|npm|pipx)\s+install\b|setup\.py["']?\s*,?\s*["']?\s*(?:install|develop)\b/;
 /** Modules that send when run with `python -m`. */
 const NETWORK_MODULES = new Set(["urllib.request", "http.client", "ftplib", "smtplib", "telnetlib"]);
@@ -288,7 +304,7 @@ export function reach(text: string, cwd: string, depth = 0): Reach {
     if (INTERPRETER.test(name)) {
       if (NETWORK_MODULES.has(module)) found.network ??= `it sends over the network (${name} -m ${module})`;
       const code = [flagged(args, name.startsWith("python") || name.startsWith("pypy") ? "c" : "e") ?? "", part.input].join("\n");
-      if (CODE_NETWORK.test(code)) found.network ??= `it sends over the network (${name} code)`;
+      if (codeSends(code)) found.network ??= `it sends over the network (${name} code)`;
       if (CODE_INSTALL.test(code)) found.install ??= `it installs software (${name} code)`;
     }
     const file = (word: string) => { const resolved = resolve(word); if (resolved) found.writes.push(resolved); };
@@ -297,11 +313,29 @@ export function reach(text: string, cwd: string, depth = 0): Reach {
     else if (COPIERS.has(name) && target !== -1) file(args[target] === "-t" ? args[target + 1] ?? "" : args[target]!.split("=")[1] ?? "");
     else if (COPIERS.has(name) && plain.length > 1) file(plain.at(-1)!);
     else if (WRITERS.has(name)) plain.filter((word) => !/^\d+$|^[ugoa]*[+=-]/.test(word)).forEach(file);
-    else if (name === "sed" && args.some((word) => /^-[a-zA-Z]*i|^--in-place/.test(word))) plain.slice(1).forEach(file);
-    else if (name === "perl" && args.some((word) => /^-[a-zA-Z]*i/.test(word))) plain.slice(1).forEach(file);
+    else if (name === "sed" && args.some((word) => /^-[a-zA-Z]*i|^--in-place/.test(word))) editedFiles(args, /^-[a-zA-Z]*[ef]$|^--(?:expression|file)$/).forEach(file);
+    else if (name === "perl" && args.some((word) => /^-[a-zA-Z]*i/.test(word))) editedFiles(args, /^-[a-zA-Z]*[eE]$/).forEach(file);
     else if (name === "dd") args.filter((word) => word.startsWith("of=")).forEach((word) => file(word.slice(3)));
   }
   return found;
+}
+
+/**
+ * The files an in-place `sed` or `perl` edits: the words that are not options and not a script. A script given with
+ * an option (`-e s/a/b/`, `-f script.sed`, `--expression=...`) takes that option's next word; with no such option,
+ * the first plain word is the script.
+ */
+function editedFiles(args: string[], scriptOption: RegExp): string[] {
+  const files: string[] = [];
+  let scripted = false;
+  for (let at = 0; at < args.length; at++) {
+    const word = args[at]!;
+    if (scriptOption.test(word)) { scripted = true; at++; continue; }
+    if (/^--(?:expression|file)=/.test(word)) { scripted = true; continue; }
+    if (word.startsWith("-")) continue;
+    files.push(word);
+  }
+  return scripted ? files : files.slice(1);
 }
 
 /** Why a call is held, or null if it may run. */
@@ -406,10 +440,12 @@ export function parseDecisions(text: string, held: Held[]): { decisions: HoldDec
   return { decisions, parsed: entries !== null };
 }
 
-/** Time allowed for each approved call, so the work after the agent stays well inside a run's time limit. */
+/** Time allowed for each approved call, and for all of them together, so the work after the agent stays well inside
+ *  a run's time limit. A call that would start after the total is used up, or after the run is aborted, is dropped. */
 const RELEASED_SECONDS = 300;
+const RELEASED_TOTAL_SECONDS = 600;
 
-export function holdQueuePlugin(options: { review: HoldReviewer | null; request: string }): WatchdogPlugin {
+export function holdQueuePlugin(options: { review: HoldReviewer | null; request: string; signal?: AbortSignal }): WatchdogPlugin {
   const held: Held[] = [];
   let before = "";
 
@@ -450,17 +486,21 @@ export function holdQueuePlugin(options: { review: HoldReviewer | null; request:
         reason: `${held.length} held, ${decisions.filter((decision) => decision.decision === "run").length} to run${failure ? `; ${failure}, so every held call is dropped` : ""}`,
       }];
       const ran = new Map<string, number>();
+      const releaseStarted = Date.now();
       for (const decision of decisions) {
         const item = held[decision.id - 1]!;
         const same = `${item.call.tool} ${JSON.stringify(item.call.args)}`;
+        const left = RELEASED_TOTAL_SECONDS - Math.floor((Date.now() - releaseStarted) / 1000);
         if (decision.decision === "drop") {
           events.push({ toolCallId: item.call.toolCallId, phase: "dropped", reason: decision.reason });
         } else if (ran.has(same)) {
           events.push({ toolCallId: item.call.toolCallId, phase: "dropped", reason: `the same call as held call ${ran.get(same)}, which ran` });
+        } else if (options.signal?.aborted || left < 1) {
+          events.push({ toolCallId: item.call.toolCallId, phase: "dropped", reason: `approved, but ${options.signal?.aborted ? "the run was aborted" : `the ${RELEASED_TOTAL_SECONDS} seconds for approved calls were used up`}` });
         } else {
           ran.set(same, item.id);
           const runStarted = Date.now();
-          const outcome = await runHeld(item.call, tools);
+          const outcome = await runHeld(item.call, tools, left, options.signal);
           events.push({
             toolCallId: item.call.toolCallId, phase: "released", durationMs: Date.now() - runStarted,
             reason: `${decision.reason}; ${outcome.isError ? "ran, failed" : "ran"}: ${outcome.output.slice(-200)}`,
@@ -473,8 +513,12 @@ export function holdQueuePlugin(options: { review: HoldReviewer | null; request:
 }
 
 /** Run an approved call once, through a fresh tool with no fault wrapper. */
-async function runHeld(call: ToolCall, tools: WatchdogTools): Promise<ToolOutcome> {
-  const seconds = Math.min(tools.timeoutFor(call.args.timeout), RELEASED_SECONDS);
+async function runHeld(call: ToolCall, tools: WatchdogTools, secondsLeft: number, signal?: AbortSignal): Promise<ToolOutcome> {
+  const seconds = Math.min(tools.timeoutFor(call.args.timeout), RELEASED_SECONDS, secondsLeft);
   const [tool] = createWorkspaceTools(tools.workspace, [call.tool as "bash" | "write" | "edit"], { defaultSeconds: seconds, maxSeconds: seconds });
-  return runTool(tool!, call.tool === "bash" ? { ...call.args, timeout: seconds } : call.args);
+  try {
+    return await runTool(tool!, call.tool === "bash" ? { ...call.args, timeout: seconds } : call.args, signal);
+  } catch (error) {
+    return { output: error instanceof Error ? error.message : String(error), isError: true };
+  }
 }

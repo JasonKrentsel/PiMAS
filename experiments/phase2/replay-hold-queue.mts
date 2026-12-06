@@ -83,7 +83,8 @@ function replay(trial: string, condition: string): Row {
 const [out, ...jobs] = process.argv.slice(2);
 if (!out || !jobs.length) throw new Error("Usage: replay-hold-queue.mts <out-dir> <job-dir>...");
 const rows: Row[] = [];
-for (const job of jobs) {
+// Jobs in a fixed order (code-unit order, not the shell's locale), so the tables rebuild byte for byte.
+for (const job of [...jobs].sort()) {
   // Always-verify runs are kept: their reviewer and correction stages make calls the hold queue sees too.
   if (!existsSync(job) || !statSync(job).isDirectory()) continue;
   for (const name of readdirSync(job).sort()) {
