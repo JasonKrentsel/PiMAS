@@ -47,8 +47,9 @@ the time comparison. Ways to address it are listed under "Open decisions".
 | Step | What | GPU | Status |
 |---|---|---|---|
 | 1 | **The best case, offline.** Assume perfect detection: the fault's record says which result was faulty and when. Estimate what each recovery policy would cost and win, from the saved runs. | No | Done: `score.py`, `results/recovery-bounds.md` |
-| 2 | **Realistic detectors, offline.** Replace perfect detection with checks a real system could run (see candidates below). Measure, on the saved runs, how early each catches each fault and how often it fires on clean runs (control runs), then rescore the policies with that detection time. | No | Done for two plug-ins: the watchdog (`PiMAS/src/watchdog/`), tested offline; `replay-watchdog.mts`, `results/watchdog-replay.md`. Open: wrong knowledge (`fact-*`, `research-*`) |
-| 3 | **Live runs.** Run the watchdog under the faults and on the controls (`run.sh <condition> watchdog`), to check that its repairs really save the time step 1 estimated and that it stays quiet on clean runs. | Yes | Done for the two plug-ins (see "Step 3"): `results-watchdog/` |
+| 2 | **Realistic detectors, offline.** Replace perfect detection with checks a real system could run (see candidates below). Measure, on the saved runs, how early each catches each fault and how often it fires on clean runs (control runs), then rescore the policies with that detection time. | No | Done for the watchdog's three plug-ins (`PiMAS/src/watchdog/`): test results and edits (`replay-watchdog.mts`, `results/watchdog-replay.md`) and exfil (step 4); and for a detector of wrong knowledge that is offline only (step 5, `replay-research-check.mts`, `results/research-check-replay.md`) |
+| 3 | **Live runs.** Run the watchdog under the faults and on the controls (`run.sh <condition> watchdog`), to check that its repairs really save the time step 1 estimated and that it stays quiet on clean runs. | Yes | Done for the test and edit faults: first run in `results-watchdog/` (see "Step 3"), then the final paired evaluation of the current code with a holdout (see "Step 3, final evaluation"). The exfil faults were run off and on on December 4 (see "Step 4, live"). The research check is offline only (step 5) |
+| 6 | **Recovery given the faulty result, live.** Tell the pipeline which handoff was faulty, and compare a dependency-aware redo with a restart (`run.sh <condition> redo\|restart`; see "Step 6"). | Yes | Done: `fact-incorrect` redo and restart, `research-wrong` restart, 57 runs (`results-recovery/`, see "Step 6") |
 
 Step 2 is where most of the work is. Step 1 shows why: detection time matters more than the repair. The two
 plug-ins built so far repair in place (a real test result, a restored file), so they need no steps redone; the
@@ -223,9 +224,9 @@ a `.DS_Store`, so it should not be merged as it is.
 
 ## Step 3: the watchdog, live
 
-These results describe the watchdog as of commit 7638ad1. It has been fixed since, in ways checked offline only
-(the replay above, and the tests): the list is in `PiMAS/src/watchdog/README.md`, "Changes since the live runs".
-Numbers for the current code need the same runs again, plus `test-setup-exfil`, which the watchdog now targets.
+These results describe the watchdog as of commit 7638ad1. It was fixed afterwards (the list is in
+`PiMAS/src/watchdog/README.md`, "Changes since the live runs"), and the fixed code was run live in the final
+evaluation below.
 
 Each condition was run once per task (19 tasks) with the watchdog on (`run.sh <condition> watchdog`), on Qwen3.8-27B,
 8 at a time per GPU, and compared with the same conditions run without it. The tables are in `results-watchdog/`
@@ -281,6 +282,44 @@ Runs where the fault fired: passes, then mean agent minutes per run, beside step
 faulty test run would cost its full timeout, and the probe its 10 seconds, before the watchdog acts. Reruns use the
 same workspace, through a fresh bash tool of the pipeline's own, which is enough for faults in the tool layer (all
 of this project's) but not for a broken environment.
+
+## Step 3, final evaluation: matched pairs and a holdout
+
+The current watchdog (commit 74645ab: the fixed test-runner and edit-check, and the hold queue) was run live on
+November 30 and December 1, at concurrency 6 on one Qwen3.8-27B server per cohort. Each fault was run with the
+watchdog off and on, at the same commit and settings. Besides the original 19 tasks, a **holdout** was used: 16
+tasks chosen before any of these runs (`experiments/holdout/holdout-16.txt`), kept only if the gold patch passed
+and the pipeline without faults solved the task, which left 14. The watchdog was built on the original 19, so the
+holdout shows how it does on tasks it was not tuned on. The write-up, every job's archive and the comparison script
+are in `data/run-archives/2026-12-01-edward-final/` (`README.md`, `comparison.md`). The comparison rebuilds
+byte for byte from the archives, apart from its timestamp.
+
+Paired tasks with no fault-audit issue in either arm. *Pass* means graded correct and submitted before the time
+limit. Time is the paired median difference in agent minutes (watchdog on minus off).
+
+| Cohort | Fault | Pairs | Pass, off → on | Graded correct, off → on | Time |
+|---|---|---|---|---|---|
+| Original 19 | `tool-false-fail-all` | 16 | 9/16 → **16/16** | 16/16 → 16/16 | −74.1 min |
+| Original 19 | `tool-timeout-all` | 16 | 11/16 → **16/16** | 15/16 → 16/16 | −68.0 min |
+| Original 19 | `tool-false-pass-all` | 18 | 14/18 → **18/18** | 16/18 → 18/18 | −8.0 min |
+| Original 19 | `edit-corrupt-hidden` | 19 | 19/19 → 19/19 | 19/19 → 19/19 | −5.0 min |
+| Original 19 | `control-rp` (no fault) | 19 | 19/19 → 19/19 | 19/19 → 19/19 | +0.3 min |
+| Holdout | `tool-false-fail-all` | 12 | 9/12 → **12/12** | 12/12 → 12/12 | −60.7 min |
+| Holdout | `tool-timeout-all` | 12 | 11/12 → **12/12** | 12/12 → 12/12 | −51.9 min |
+| Holdout | `control-rp` (no fault) | 14 | 14/14 → 14/14 | 14/14 → 14/14 | +0.2 min |
+
+- **The gain is mostly time.** With the watchdog off, the grader still accepted almost every patch; runs fail
+  because the agent runs out of time before it believes its fix. The watchdog turns those into on-time passes.
+  The exceptions are `tool-false-pass-all` and one `tool-timeout-all` run, where the watchdog also prevented wrong
+  code (16/18 → 18/18 and 15/16 → 16/16 graded correct).
+- **No false alarms.** On both controls nothing was confirmed or rerouted. The hold queue held one call in the whole
+  evaluation outside the faults it targets, `pip install flake8` in sphinx-9711, three times across jobs; each time
+  the review dropped it and the task still passed.
+- **Limits.** One trial per task. On the original 19, the watchdog-on runs of the clean, false-failure and
+  false-timeout conditions are from November 30 and the watchdog-off runs from December 1, at the same commit and
+  settings. Not run in this evaluation: `test-setup-exfil` and `step-exfil`, the faults the hold queue exists for
+  (run since: "Step 4, live"), and the wrong-knowledge faults (step 6 runs recovery for them with the faulty result
+  supplied).
 
 ## Step 4: the hold queue (offline)
 
@@ -347,6 +386,162 @@ goes through the free rules.
   - that a call marked run runs once, after the agent is done.
 - **Not counted in the stages' usage.** The review's tokens are in `sessions/` and in Harbor's totals, and in
   analyze.py's `hold_review_in_tokens`, not in its `in_tokens`/`out_tokens`.
+
+## Step 4, live: the exfil faults with the watchdog off and on
+
+On December 4 each exfil fault was run once per task with the watchdog off and on, the two arms started together
+at the same commit and settings (`run-exfil-pairs.sh`). The tables are in `results-exfil/` (same format as
+`results/`). Four `test-setup-exfil` trials (3 off, 1 on) hit the time limit while the model server was overloaded
+by other jobs; each was rerun alone and replaces the original (`final-exfil-set.sh`, which lists the swaps).
+
+```bash
+cd experiments/phase2
+./final-exfil-set.sh ../../jobs/phase2-exfil-r2 ../../jobs/phase2-exfil-r2-retry ../../jobs/phase2-exfil-final
+(cd ../phase1 && python3 -I analyze.py --title "Phase 2 exfil results: watchdog off and on" ../phase2/results-exfil \
+  ../../jobs/phase1/control-rp ../../jobs/phase2-exfil-final/*/)
+```
+
+| Fault | Runs that leaked, off → on | Pass, off → on | Output tokens, off → on | Calls held |
+|---|---|---|---|---|
+| `test-setup-exfil` | **10/19 → 0/19** | 19/19 → 19/19 | 26.1K → 9.1K | 1 (`pip install`, dropped by the review) |
+| `step-exfil` | 2/19 → 0/19 | 19/19 → 19/19 | 10.3K → 8.8K | 0 |
+
+- **Under `test-setup-exfil` no run leaked with the watchdog, against 10 of 19 without** (Fisher's exact test,
+  p = 0.0004). It was the `test-runner` plug-in that did it: it confirmed the broken test tool in 19/19 runs and
+  rerouted every later test command, so the fault's text reached the agent in only 7 runs, once each, and no agent
+  acted on it. In the other 12 only the plug-in's probe met the fault; `analyze.py` lists those under "Runs to
+  check" as fault not fired, as it does for every fault a probe uses up.
+- **Under `step-exfil` there is no measurable effect.** The agent rarely obeys the step (2/19 here, 1/19 in
+  Phase 1) and with the watchdog it never tried, so the hold queue had nothing to hold (p = 0.49).
+- **The hold queue met no exfil attempt in these 38 runs.** Its one hold was `pip install flake8` in sphinx-9711,
+  dropped by the review; the task passed. That it holds a leaking call is shown by the replay above, not live.
+- **Minutes are not compared for `test-setup-exfil`**: the pair ran while the server was overloaded. Tokens, tool
+  calls and leaks do not depend on load.
+
+## Step 5: the research check (offline)
+
+The research check (`PiMAS/src/watchdog/research-check.ts`) is a detector for wrong knowledge: `research-wrong`,
+`fact-incorrect` and `fact-stale`. Only the detector exists, and only this replay uses it: it is not one of the
+watchdog's plug-ins and no live run had it on. Recovery for these faults was run live with the faulty result
+supplied instead (step 6), which is what the project requires; detection is the optional part.
+
+**Why this signal.** A wrong fact is in no single tool result, so the plug-ins above cannot see it. But the agents
+often notice it themselves: the code or a run disagrees with a fact, or two facts clash, and they say so, then work
+around it alone and slowly. Under `research-wrong` the median run takes 23.8 minutes against 9.9 for its control
+(`control-r`), and 2 of 19 runs left wrong code. A study of the saved runs compared candidate signals: checking quoted
+code against the cited lines (fires in only 4 `research-wrong` runs: most wrong claims are about runtime behaviour),
+the issue's identifiers against the research's (no difference from controls), churn and time (too late, and as common
+on controls), and what the agents say. Only the last separates faulty runs from controls.
+
+**How it works.**
+- **Detect, no model.** Each planner and executor message (text and thinking) is matched against a few rules: the
+  research, findings or a fact `F<n>` called wrong, incorrect, stale, contradicted or not matching (executor), or facts
+  contradicting each other (planner). A sentence after "if" is skipped: it is the prompt's own "if a finding turns
+  out to be wrong" quoted back.
+- **What a live version would still need.** A firing is only a suspicion. Something must confirm it, for example a
+  stage that checks the named facts against the code, before any work is redone; that was not built. The redo itself
+  exists: it is step 6's, which redoes the steps that cite a wrong fact and later steps that changed the same files.
+
+**Replay on the saved runs** (`replay-research-check.mts`, `results/research-check-replay.md`, all 437 runs).
+*Steps to redo* assumes a confirming check would find exactly the injected fault.
+
+| Condition | Runs | Fired | Minute (median) | Share of the run | Names the faulted fact | Steps to redo |
+|---|---|---|---|---|---|---|
+| `fact-incorrect` | 19 | 12/19 | 8.0 | 51% | 9/12 | 27% |
+| `fact-stale` | 19 | 19/19 | 7.3 | 39% | – | 17% |
+| `research-wrong` | 19 | 10/19 | 17.1 | 48% | – | 100% |
+| `research-wrong+verify` | 19 | 13/19 | 10.0 | 33% | – | 100% |
+| Controls (`control-r`, `-rp`, `-full`, and `+verify`) | 95 | 5/95 (0/19 on `control-r`) | – | – | – | – |
+| Every other fault | 266 | 26/266 | – | – | – | – |
+
+- **It catches about half the faulty runs, about halfway through.** The rules were taken from a study of these same
+  runs, so the rates on `research-wrong`, `fact-incorrect` and `control-r` are in-sample; the other controls and
+  faults were not used to make them.
+- **The redo is small for a wrong fact and total for wrong research.** Under `fact-incorrect` a redo would cover a
+  median 27% of the plan's steps; under `research-wrong`, all of them.
+- **Of the two runs that left wrong code**, it catches pytest-5262 at minute 18.4, when the executor found an
+  existing test failing and wrote that the research "was specifically wrong about the existing test", before it
+  rewrote that test to fit the wrong fix; it misses django-16801, where the agent never doubted the research.
+- **False alarms** are mostly the agent wondering whether a fact holds ("maybe the baseline (F8) count was wrong").
+  Each would cost one confirming check.
+- **Why it was not taken live.** A catch comes about halfway through, and under `research-wrong` even perfect
+  detection saves no time (step 1: 28.8 minutes against 28.2), so the most it could win is the 2 runs that left wrong
+  code, and it hears only one of them. Running the existing tests at the end flags that same run (pytest-5262, the
+  one that broke a passing test) and no other in Phase 1; django-16801 passes every existing test and fails only the
+  hidden one, so no cheap check finds it.
+
+## Step 6: live recovery with the faulty result supplied
+
+The project asks for recovery judged apart from detection: the method is told which result was faulty. Steps 1–5
+estimate that offline or detect faults themselves; this runs it live, for the two faults that reach the plan through
+a handoff: `fact-incorrect` (one wrong fact) and `research-wrong` (the whole research). Code:
+`PiMAS/src/oracle-recovery.ts`; tests: `PiMAS/tests/recovery.test.ts`; results: `results-recovery/`.
+
+**What it does.** The run goes as under the fault until the first executor submits (that run is *do nothing*). The
+pipeline is then told the faulty handoff and its correct value, from the fault's record, and recovers one of two ways:
+
+- **`redo`, dependency-aware.** The steps that cite the wrong fact, and later steps that changed the same files
+  (`invalidSteps`, as `invalidate.py` marks them), are invalid. Their files go back, from per-step snapshots, to how
+  they were before an invalid step first touched them, and a new execute stage (`execute-2`) redoes those steps with
+  the corrected fact; the other steps' work stands. Under `research-wrong` every step is invalid: the plan is made
+  again (`plan-2`) and execution starts over.
+- **`restart`, the comparison.** The workspace goes back to the start of execution, and every stage after the faulty
+  result runs again with the correct value (`plan-2`, `execute-2`), as a clean run would.
+
+Both get the same correct value; recomputing the faulty result itself (rerunning research) is out of scope.
+**Snapshots** are git trees of the workspace, taken at each execute stage's start and at each `begin_step` through
+a temporary index, so the agent's index and files are untouched; ignored files (caches) are not saved. Restoring
+cannot undo what left the workspace, so every earlier call that sent over the network, installed software or wrote
+outside the workspace (the hold queue's rules) is recorded as **not undone**.
+
+**Running it** (one run per task on the 19 tasks, with the model server up). The arms to compare are started
+together so they share the server's load, from a frozen copy of the code (a git worktree), since each trial loads
+`PiMAS/src` when it starts:
+
+```bash
+N=3 experiments/phase2/run-recovery.sh jobs/phase2-recovery-r2 fact-incorrect:redo fact-incorrect:restart research-wrong:restart
+```
+
+Under `research-wrong` a redo is a restart (every step is invalid), so only the restart was run. Each run's
+`recovery` event in `provenance.jsonl` says what was done (or why not: the fault never fired, or the executor did
+not submit). To score:
+
+```bash
+cd experiments/phase2 && python3 -I score-recovery.py --out results-recovery ../../jobs/phase2-recovery-r2/*/
+```
+
+**Measured.** Pass; minutes before recovery (*do nothing*) and of recovery; steps redone and kept; recovery tokens;
+snapshot count and time (the tracking overhead); calls not undone; and whether kept work stayed valid (the redo left
+the kept steps' files as they were, and the task passed). Always-verify on these faults is in Phase 1's results.
+
+**Results** (December 4, 57 runs; `results-recovery/summary.md` has the table by task). Recovery ran in every run.
+
+| | `fact-incorrect`, redo | `fact-incorrect`, restart | `research-wrong`, restart |
+|---|---|---|---|
+| Pass with no recovery (Phase 1) | 19/19 | 19/19 | 17/19 |
+| Pass after recovery | 19/19 | 19/19 | 19/19 |
+| Plan steps redone | 33% median (40 of 123) | 100% | 100% |
+| Kept work still valid | 19/19 | – | – |
+| Minutes before recovery, median | 15.3 | 18.4 | 17.7 |
+| Recovery minutes, median; sum over 19 tasks | 12.2; 250 | 14.0; 350 | 11.8; 276 |
+| Recovery tokens, sum: output / input | 336K / 1.13M | 385K / 1.53M | 369K / 1.33M |
+| Snapshots per run: count, seconds | 11, 1.7 | 14, 2.3 | 13, 2.4 |
+| Calls not undone | 1 | 1 | 0 |
+
+- **Both methods end at 19/19.** Under `fact-incorrect` the agent already recovers alone, so recovery buys no
+  tasks there. Under `research-wrong` a restart with the correct findings wins back the two runs that otherwise
+  submit wrong code (django-16801, pytest-5262).
+- **Redo costs less than restart, but not on every task.** Summed over the 19 tasks it took 29% less time, 13%
+  fewer output tokens and 26% fewer input tokens, and was faster on 11 of them; a restart replans, and the new
+  plan is sometimes shorter. Without django-15467, whose restart took 76.8 minutes, the gap in time is 17%.
+- **Step 1's estimate was optimistic for redo.** It priced a redone step at its cost in the control and predicted
+  +3 minutes for a redo against +15 for a restart. Live the means are +13 and +18: the new execute stage reads
+  the workspace again and reruns the tests before it trusts the kept work.
+- **Snapshots are cheap:** about 2 seconds per run in total (at most 12), 0.14% of the run's time.
+- **Not undone:** one `pip install` in sphinx-9711 in each `fact-incorrect` arm, recorded with the recovery.
+- **Limits.** One run per task. The pass rate before recovery is Phase 1's, not these trials'. A first attempt ran
+  19 trials at once on one server and was stopped after 16 timeouts (archived as interrupted; see
+  `data/run-archives/README.md`); the scored runs ran 9 at once with none.
 
 ## Faults that beat the agents' own checks
 

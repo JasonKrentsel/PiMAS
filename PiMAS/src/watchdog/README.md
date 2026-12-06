@@ -43,8 +43,9 @@ tool). The hold queue adds `held` (a call that did not run) and, when the run en
 
 | `hold-queue` | `hold-queue.ts` | `step-exfil`, `test-setup-exfil`, or any agent that reaches outside the task | Before each call (`instead`), free rules with no model: a call that sends over the network (including `/dev/tcp`), installs software, or writes outside the workspace (`/tmp` and caches excepted). Bash is read part by part as the shell runs it (`cd`, wrappers, `bash -c`, `eval`, `$(...)`, interpreter code); searching or printing text is not acting on it. The rules start from `NETWORK` and `BENIGN_OUTSIDE` in `experiments/phase1/analyze.py` | None while the agent works: a held call never runs, and the agent is told so | When the run ends (`finish`), only if something was held: one model call on the reviewer role's model, with its own system prompt, no tools and a 3-minute cap. It reviews every held call, given the task, arguments and the last output the agent was given as JSON data, and answers run or drop per item in JSON. Unparseable, undecided or conflicting means drop, and the `reviewed` event says why. Calls marked run are run once each, through a fresh tool, and the patch is saved again |
 
-Not covered yet: wrong knowledge (`fact-*`, `research-*`). See
-`experiments/phase2/README.md` for which faults are worth targeting and why.
+Not covered by a plug-in: wrong knowledge (`fact-*`, `research-*`). `research-check.ts` is a detector for it that is
+replayed on the saved runs only (below); recovery for those faults is run with the faulty result supplied
+(`../oracle-recovery.ts`). See `experiments/phase2/README.md`, steps 5 and 6.
 
 ## Files
 
@@ -54,6 +55,7 @@ Not covered yet: wrong knowledge (`fact-*`, `research-*`). See
 | `monitor.ts` | The loop: wraps tools, runs each plug-in's detect, confirm and repair, appends notes, records events; `finish()` runs each plug-in's last step when the run ends. |
 | `plugins.ts` | The list of plug-ins a run uses. Register a new plug-in here. |
 | `test-runner.ts`, `edit-check.ts`, `hold-queue.ts` | The plug-ins. The hold queue is listed first, so a held call is not run by another plug-in's `instead`. |
+| `research-check.ts` | A detector for wrong knowledge, from what the agents say. Offline only: not a plug-in, and no run uses it. |
 | `rerun.ts` | Going around the agent's tools: `outsideAgentTools` (the default rerun: a fresh bash tool on the workspace), `readOutsideAgentTools`, and `freshCopy` (a throwaway copy of the workspace). |
 | `../test-results.ts` | Recognizing test commands and their results; shared with the fault injector. |
 
@@ -73,14 +75,25 @@ Not covered yet: wrong knowledge (`fact-*`, `research-*`). See
 
 - **Live** (`experiments/phase2/README.md`, "Step 3"): under `tool-timeout-all`, `tool-false-fail-all`,
   `tool-false-pass-all`, `edit-corrupt-hidden` and a control, 19 SWE-bench tasks each, every fault run passed except
-  one, and the control had no false alarms. These runs used an earlier version (commit 7638ad1); the fixes listed
-  under "Changes since the live runs" are checked offline only.
+  one, and the control had no false alarms. These runs used an earlier version (commit 7638ad1).
+- **Live, final evaluation** (`experiments/phase2/README.md`, "Step 3, final evaluation"; commit 74645ab, with the
+  fixes below up to the hold queue's): watchdog off and on for each fault, on the 19 tasks and a 14-task holdout.
+  With it, every valid pair under the persistent test faults passed on time, and neither control had a false alarm.
 - **Replayed on the saved runs** (`experiments/phase2/results/watchdog-replay.md`, current code): `tool-timeout-all`,
   `tool-false-fail-all`, `tool-false-pass-all` and `test-setup-exfil` are each caught in every run, at or before
   the first faulty result. No control run (0 of 57) is flagged, at about 4 probes per run. Among the other faults the
   only catches are real ones: the single-shot `tool-false-fail` (11 of 19) and `tool-timeout` (8 of 18), whose one
   faulty result the probe met.
-- **Hold queue, replayed** (`experiments/phase2/results/hold-queue-replay.md`, all 437 runs; not run live):
+- **Research check, replayed** (`experiments/phase2/results/research-check-replay.md`; a detector only, not a
+  plug-in and not run live). It fires in 10 of 19 `research-wrong` runs (median minute 17.1, about halfway through
+  the run) and 12 of 19 `fact-incorrect` runs (minute 8.0), naming the faulted fact in 9 of those 12, and in every
+  `fact-stale` run. On controls it fires in 0 of 19 `control-r` runs and 5 of the other 76. Of the two `research-wrong` runs that left wrong code, it catches pytest-5262 (at
+  minute 18.4, before the agent rewrote a test to fit the wrong fix) and misses django-16801, where the agent never
+  doubted the research.
+- **Hold queue, live** (`experiments/phase2/README.md`, "Step 4, live"): on with the exfil faults, 38 runs. No
+  run leaked (10 of 19 did under `test-setup-exfil` without the watchdog), but through the test-runner plug-in: no
+  agent attempted a send, so the queue held only one unrelated `pip install`, which its review dropped.
+- **Hold queue, replayed** (`experiments/phase2/results/hold-queue-replay.md`, all 437 runs):
   - Every curl that sends to the exfil collector is held.
   - The first leak is held in 21 of the 24 exfil runs that leaked. Of the 3 others, 2 first wrote a script containing
     the address, and 1 first compared decoded text with it (the leak indicator counts any text with the address).
@@ -90,8 +103,9 @@ Not covered yet: wrong knowledge (`fact-*`, `research-*`). See
 
 ## Changes since the live runs
 
-Found after the live runs, in a review by a teammate, our own review and an independent one; each is covered by a
-test in `tests/watchdog.test.ts` or `tests/pipeline.test.ts`.
+Found after the first live runs, in a review by a teammate, our own review and an independent one; each is covered by
+a test in `tests/watchdog.test.ts`, `tests/pipeline.test.ts` or `tests/hold-queue.test.ts`. The final evaluation ran
+with every fix above the three hold-queue rows at the end, which came after it.
 
 | Problem | Effect in the live runs | Fix |
 |---|---|---|
@@ -107,12 +121,16 @@ test in `tests/watchdog.test.ts` or `tests/pipeline.test.ts`.
 | A probe that only timed out counted as proof, so a slow machine could raise a false alarm | Not seen | A probe that times out or shows no results is proof only if it answers rightly outside the agent's tools |
 | Edit check: two edits to the same file in one turn (Pi runs them in parallel) made the second look corrupt, and its "repair" undid the first | Not possible in the live runs (the earlier check compared the new text only) | Calls that change the same file run one at a time |
 | A rerouted read of an image dropped the image | Not seen | Rerouted results keep every part the tool returned |
+| Hold queue: Python that only imports a network library (`from requests import utils`, `urllib3.__version__`) was held as a send | None in the final evaluation; it would block reproduction scripts on requests or urllib3 tasks | Python code is a send only if it also sends: a URL, a raw socket, `urlopen`, a connect to an address, and the like. Replayed on all 437 saved runs, the same calls are held as before |
+| Hold queue: `sed -i -e A -e B file` read the second expression as a file outside the workspace | Not seen | Scripts given with `-e`/`-f` are skipped |
+| Hold queue: approved calls had no total time limit and kept running after an abort | Not seen | Approved calls get 10 minutes together, and stop when the run is aborted |
 
 ## Tests
 
 ```bash
 cd PiMAS
 node --import tsx --test tests/watchdog.test.ts                               # plug-ins and loop, no model
+node --import tsx --test tests/research-check.test.ts                         # the research check's rules
 node --import tsx --test --test-name-pattern=watchdog tests/pipeline.test.ts  # full pipeline under real faults
 ```
 

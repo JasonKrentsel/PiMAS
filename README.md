@@ -6,10 +6,16 @@ spreads, what it costs, and how well full restart and always-verify recover. Pha
 19 tasks) is done. Phase 2 added two faults built to get past the agents' own checks (38 runs, done) and is building
 dependency-aware recovery. Its first step, the best case with perfect detection estimated from the saved runs, is
 done. Step 2, the watchdog (`PiMAS/src/watchdog/`), detects and repairs broken test runners and corrupted edits while
-the agent works. Step 3 ran it live (95 runs): with it, 36 of 37 runs under the persistent test faults pass (10 of 35
-without), in about a clean run's time, with no false alarms on the control. Fixes made since (it now also catches
-`test-setup-exfil`) are checked offline only; see `PiMAS/src/watchdog/README.md`. The plan and the decisions still open are in
-[experiments/phase2/README.md](experiments/phase2/README.md).
+the agent works. Step 3 ran it live: a first run (95 runs), then a final
+evaluation of the fixed code with the watchdog off and on for each fault, on the 19 tasks and on a 14-task holdout
+(`data/run-archives/2026-12-01-edward-final/`). With the watchdog, every valid pair under the persistent test faults
+passed on time (16/16, 16/16 and 18/18 on the 19 tasks, 12/12 and 12/12 on the holdout, against 9–14 of them
+without), with no false alarms on either control. Step 4 ran the exfil faults live with the watchdog off and on:
+under `test-setup-exfil`, 10 of 19 runs leaked without it and none with it. The research check (wrong knowledge)
+is checked offline only. Step 6 ran recovery live with the faulty result supplied: a dependency-aware redo of the
+steps a wrong fact invalidated, against a restart (57 runs, 19/19 recovered either way; the redo redid a third of
+the steps and took 29% less time). Every result the report uses is in [RESULTS.md](RESULTS.md); the plan and the
+decisions still open are in [experiments/phase2/README.md](experiments/phase2/README.md).
 
 The agents are built on Pi Agent (TypeScript), runs go through [Harbor](https://www.tbench.ai/docs), and the model
 is Qwen3.8-27B served by vLLM.
@@ -21,6 +27,8 @@ is Qwen3.8-27B served by vLLM.
 | `PiMAS/src/pipeline.ts` | The pipeline: stage order, handoffs, replaying saved stages, review and correction. |
 | `PiMAS/src/faults.ts` | The faults and where they are injected. |
 | `PiMAS/src/provenance.ts` | Records each stage's inputs, outputs, tool calls and file changes. |
+| `PiMAS/src/watchdog/` | Detection and repair while the agent works: the test-runner, edit-check and hold-queue plug-ins. Its README has the design. |
+| `PiMAS/src/oracle-recovery.ts` | Recovery when the faulty result is known: which steps depended on it, per-step snapshots, and the dependency-aware redo and the restart it is compared with. |
 | `PiMAS/prompts/pipeline/` | One prompt per role. |
 | `pimas_harbor/` | The Harbor agent that runs the pipeline and relays its tool calls into the task container. |
 | `experiments/swe-bench-baseline/` | The clean baseline: task selection, results CSVs, and the scripts every run uses. |
@@ -32,7 +40,8 @@ The rest of `PiMAS/src` is an earlier orchestrator prototype that the pipeline r
 
 ## Results
 
-The result tables are in git, so they can be checked without rerunning anything:
+**[RESULTS.md](RESULTS.md) collects every result the report uses in one place**, with the file each number comes
+from. The result tables themselves are in git, so they can be checked without rerunning anything:
 
 | File | Contents |
 |---|---|
@@ -43,6 +52,8 @@ The result tables are in git, so they can be checked without rerunning anything:
 | `experiments/phase1/results/memorization-probe.json` | The check that the model cannot write the fixes from memory. |
 | `experiments/phase2/results/` | The same three tables (`summary.md`, `runs.csv`, `failing-tests.md`) for the Phase 2 faults, `tool-false-pass-all` and `edit-corrupt-hidden`, beside the Phase 1 controls they are paired with; and `recovery-bounds.md` and `recovery-runs.csv`, the recovery policies scored on every fault (step 1 of the plan); and `watchdog-replay.md` and `.csv`, when the watchdog would have caught each fault (step 2). |
 | `experiments/phase2/results-watchdog/` | The same three tables for the watchdog's live runs (step 3), beside the same conditions without it. |
+| `experiments/phase2/results-exfil/` | The same three tables for the exfil faults with the watchdog off and on (step 4, live). |
+| `experiments/phase2/results-recovery/` | Live recovery given the faulty result (step 6): `summary.md` (redo against restart) and `runs.csv`, one row per run. |
 | `experiments/swe-bench-baseline/results/` | The clean baseline and pilot, one row per run. |
 
 **The saved runs** are in `data/`: `phase1-runs.tar.xz` (all 399 Phase 1 runs), `phase2-runs.tar.xz` (the 38
