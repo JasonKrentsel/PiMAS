@@ -121,6 +121,9 @@ difference in agent minutes, on minus off.
 
 - **It wins back every task the persistent test faults cost**, on the tasks it was built on and on the holdout,
   and costs nothing on clean runs (no false alarms, +0.2 to +0.3 minutes).
+- **It also costs far less to run under a fault.** Summed over all 19 trials, total tokens fell 88%, 85% and 72%
+  under the three persistent test faults (76.9M → 9.6M, 57.0M → 8.7M, 42.3M → 11.8M) and combined trial time fell
+  90%, 88% and 77%; on the holdout, tokens fell 80% and 70%. `comparison.md` has the full time and token tables.
 - **Against the offline best case** (first live run, `results-watchdog/`; mean minutes where the fault fired):
   `tool-timeout-all` 9.6 against 7.8 for perfect detection with a free repair and 16.1 for an immediate restart;
   `tool-false-fail-all` 15.4 against 7.6 and 19.8; `tool-false-pass-all` 13.1 against 8.1 and 15.2.
@@ -271,12 +274,15 @@ Sources: `experiments/phase1/results/summary.md`, `experiments/phase2/results/re
 
 Every job is archived in `data/run-archives/` with its results, tool calls, model sessions, provenance and the
 uncommitted code it ran with; [its README](data/run-archives/README.md) lists each archive, including the
-interrupted attempts. To rebuild the December 4 tables from the extracted archives:
+interrupted attempts.
+
+To check the tables against the saved runs, with no GPU:
 
 ```bash
-cd experiments/phase2
-./final-exfil-set.sh ../../jobs/phase2-exfil-r2 ../../jobs/phase2-exfil-r2-retry ../../jobs/phase2-exfil-final
-(cd ../phase1 && python3 -I analyze.py --title "Phase 2 exfil results: watchdog off and on" ../phase2/results-exfil \
-  ../../jobs/phase1/control-rp ../../jobs/phase2-exfil-final/*/)
-python3 -I score-recovery.py --out results-recovery ../../jobs/phase2-recovery-r2/*/
+(cd PiMAS && npm ci) && bash experiments/check-results.sh
 ```
+
+It extracts the saved runs, rebuilds every table under `experiments/phase1/results/` and
+`experiments/phase2/results*/`, and compares each with the committed copy. The script lists the exact archives and
+commands behind each table. The final watchdog evaluation's `comparison.md` (section 5) is built by the comparison
+script in that folder's campaign-context archive.
