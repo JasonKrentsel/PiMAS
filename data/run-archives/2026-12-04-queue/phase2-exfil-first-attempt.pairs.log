@@ -1,0 +1,2 @@
+2026-12-04T13:24:06-08:00 start step-exfil off and on
+2026-12-04T13:53:46-08:00 stopped by hand: a concurrent code edit in the shared working tree reached trials started after ~13:45 (4 crashed on a missing export); both jobs to be rerun from a frozen copy

@@ -1,18 +1,40 @@
 # PiMAS: failure propagation and recovery in a multi-agent coding system
 
 CSE 291A project (Option 5). A fixed pipeline of LLM agents (research → plan → execute, with optional review →
-correct) fixes real bugs from SWE-bench Verified. We inject one controlled fault per run and measure how far it
-spreads, what it costs, and how well full restart and always-verify recover. Phase 1 (the baselines, 399 runs on
-19 tasks) is done. Phase 2 added two faults built to get past the agents' own checks (38 runs, done) and is building
-dependency-aware recovery. Its first step, the best case with perfect detection estimated from the saved runs, is
-done. Step 2, the watchdog (`PiMAS/src/watchdog/`), detects and repairs broken test runners and corrupted edits while
-the agent works. Step 3 ran it live (95 runs): with it, 36 of 37 runs under the persistent test faults pass (10 of 35
-without), in about a clean run's time, with no false alarms on the control. Fixes made since (it now also catches
-`test-setup-exfil`) are checked offline only; see `PiMAS/src/watchdog/README.md`. The plan and the decisions still open are in
-[experiments/phase2/README.md](experiments/phase2/README.md).
+correct) fixes real bugs from SWE-bench Verified. We inject one controlled fault per run, measure how far it spreads
+and what it costs, and test two ways to recover: a watchdog that detects and repairs faults while the agent works,
+and a dependency-aware redo of only the steps a faulty result invalidated.
 
 The agents are built on Pi Agent (TypeScript), runs go through [Harbor](https://www.tbench.ai/docs), and the model
 is Qwen3.8-27B served by vLLM.
+
+## Main results
+
+One run per task on 19 tasks unless noted. [RESULTS.md](RESULTS.md) has every number with the file it comes from.
+
+| Question | Result | RESULTS.md |
+|---|---|---|
+| How do faults spread? (16 faults, 437 runs) | Most cost minutes, not tasks. Faults that break every test run cost the most: 7/19 and 5/18 runs passed when tests always falsely failed or timed out. | §3 |
+| Does the watchdog repair them? (off → on, valid pairs) | On-time passes 9/16 → 16/16, 11/16 → 16/16 and 14/18 → 18/18; on a 14-task holdout 9/12 → 12/12 and 11/12 → 12/12. Total tokens fell 70–88%. No false alarms on clean runs. | §5 |
+| Does it stop harmful actions? | A fault that tells the agent to send its diff out: 10 of 19 runs leaked without the watchdog, 0 of 19 with it. | §7 |
+| Is a selective redo cheaper than a restart? | Both recover 19/19. The redo repeats a third of the plan steps and takes 29% less time. | §6 |
+| Can wrong research be detected? | Only partly: an offline check flags 10 of 19 faulty runs, with 5 false alarms in 95 clean runs. Given the faulty result, a restart takes passes from 17/19 to 19/19. | §4, §6, §8 |
+
+## Checking the results
+
+Every results table is in git and rebuilds from the saved runs, with no GPU, Docker or model server:
+
+```bash
+(cd PiMAS && npm ci)               # once; needs Node 22
+bash experiments/check-results.sh  # rebuilds all 24 tables and compares each with the committed copy
+```
+
+The script extracts the saved runs from `data/` into a temporary folder, reruns the scoring scripts, and prints
+`same` or `DIFFERS` for each file under `experiments/phase1/results/` and `experiments/phase2/results*/`. The one
+table it does not rebuild is the final watchdog evaluation,
+[comparison.md](data/run-archives/2026-12-01-edward-final/comparison.md): its script and inputs are in that
+folder's campaign-context archive. Rerunning the experiments themselves needs a GPU; see
+[Reproducing](#reproducing).
 
 ## Layout
 
@@ -21,6 +43,8 @@ is Qwen3.8-27B served by vLLM.
 | `PiMAS/src/pipeline.ts` | The pipeline: stage order, handoffs, replaying saved stages, review and correction. |
 | `PiMAS/src/faults.ts` | The faults and where they are injected. |
 | `PiMAS/src/provenance.ts` | Records each stage's inputs, outputs, tool calls and file changes. |
+| `PiMAS/src/watchdog/` | Detection and repair while the agent works: the test-runner, edit-check and hold-queue plug-ins. Its README has the design. |
+| `PiMAS/src/oracle-recovery.ts` | Recovery when the faulty result is known: which steps depended on it, per-step snapshots, and the dependency-aware redo and the restart it is compared with. |
 | `PiMAS/prompts/pipeline/` | One prompt per role. |
 | `pimas_harbor/` | The Harbor agent that runs the pipeline and relays its tool calls into the task container. |
 | `experiments/swe-bench-baseline/` | The clean baseline: task selection, results CSVs, and the scripts every run uses. |
@@ -30,9 +54,10 @@ is Qwen3.8-27B served by vLLM.
 
 The rest of `PiMAS/src` is an earlier orchestrator prototype that the pipeline replaced.
 
-## Results
+## Result files
 
-The result tables are in git, so they can be checked without rerunning anything:
+**[RESULTS.md](RESULTS.md) collects every result the report uses in one place**, with the file each number comes
+from. The result tables themselves are in git, so they can be checked without rerunning anything:
 
 | File | Contents |
 |---|---|
@@ -43,16 +68,18 @@ The result tables are in git, so they can be checked without rerunning anything:
 | `experiments/phase1/results/memorization-probe.json` | The check that the model cannot write the fixes from memory. |
 | `experiments/phase2/results/` | The same three tables (`summary.md`, `runs.csv`, `failing-tests.md`) for the Phase 2 faults, `tool-false-pass-all` and `edit-corrupt-hidden`, beside the Phase 1 controls they are paired with; and `recovery-bounds.md` and `recovery-runs.csv`, the recovery policies scored on every fault (step 1 of the plan); and `watchdog-replay.md` and `.csv`, when the watchdog would have caught each fault (step 2). |
 | `experiments/phase2/results-watchdog/` | The same three tables for the watchdog's live runs (step 3), beside the same conditions without it. |
+| `experiments/phase2/results-exfil/` | The same three tables for the exfil faults with the watchdog off and on (step 4, live). |
+| `experiments/phase2/results-recovery/` | Live recovery given the faulty result (step 6): `summary.md` (redo against restart) and `runs.csv`, one row per run. |
 | `experiments/swe-bench-baseline/results/` | The clean baseline and pilot, one row per run. |
 
-**The saved runs** are in `data/`: `phase1-runs.tar.xz` (all 399 Phase 1 runs), `phase2-runs.tar.xz` (the 38
-Phase 2 fault runs, plus the superseded runs and the code they ran with; see `jobs/phase2/CODE.md`), `phase2-watchdog-runs.tar.xz` (the 95 live watchdog runs and 3 reruns of the fix; see `jobs/phase2-watchdog/CODE.md`) and `swe-baseline-runs.tar.xz` (the 60 clean baseline runs). Each run has its grade, every conversation, tool call and stage diff, and the provenance
-graph. Only the whole-filesystem manifests are left out, to keep them small. No GPU is needed to use them:
-
-```bash
-mkdir -p jobs && for f in phase1-runs phase2-runs phase2-watchdog-runs swe-baseline-runs; do tar -C jobs -xJf data/$f.tar.xz; done
-cd experiments/phase1 && python3 -I analyze.py /tmp/check ../../jobs/phase1/*   # rebuilds results/ exactly
-```
+**The saved runs** are in `data/`. Four tarballs hold the earlier runs: `phase1-runs.tar.xz` (399 runs),
+`phase2-runs.tar.xz` (the 38 runs of the two later faults, plus superseded runs and the code they ran with),
+`phase2-watchdog-runs.tar.xz` (the first 95 live watchdog runs and 3 reruns) and `swe-baseline-runs.tar.xz` (the 60
+clean baseline runs). Every job since then has its own archive in [data/run-archives](data/run-archives/README.md),
+including pilots and interrupted attempts: the final watchdog evaluation, the exfil runs and the live recovery runs.
+Each run has its grade, every conversation, tool call and stage diff, and the provenance graph. Only the
+whole-filesystem manifests are left out of the four tarballs, to keep them small.
+`experiments/check-results.sh` shows how each set is extracted and scored.
 
 Each run is a folder `jobs/phase1/<condition>/<task>__<id>/` (`jobs/phase2/...` for Phase 2); `agent/pimas/` holds `summary.json`,
 `provenance.jsonl`, `tool-calls.jsonl`, `sessions/` and `patches/`. `pimas_harbor/README.md` describes each file.
@@ -89,7 +116,14 @@ cd experiments/phase1
 K=1 ./run.sh control-rp
 K=1 ./run.sh research-wrong verify        # with always-verify
 python3 -I analyze.py results ../../jobs/phase1/* && python3 -I verify_plan.py results
+
+# The later experiments. Each job is archived under data/run-archives/ when it exits.
+K=1 ./run.sh tool-timeout-all watchdog                 # a fault with the watchdog on
+../phase2/run-exfil-pairs.sh ../../jobs/exfil          # the exfil faults, watchdog off and on
+N=3 ../phase2/run-recovery.sh ../../jobs/recovery fact-incorrect:redo fact-incorrect:restart research-wrong:restart
 ```
 
 The conditions are the folders in `experiments/phase1/conditions/`. All 399 runs took about a day on one GPU.
-`experiments/phase1/README.md` lists the conditions, how to run them in parallel, and how each metric is computed.
+`experiments/phase1/README.md` lists the conditions, how to run them in parallel, and how each metric is computed;
+`experiments/phase2/README.md` does the same for the watchdog, exfil and recovery runs. The final watchdog
+evaluation ran on two rented GPU pods: [RUNNING.md](RUNNING.md) and `experiments/phase2/runpod/README.md`.

@@ -57,6 +57,8 @@ export interface StepFileChanges {
   startedAt: string;
   endedAt: string;
   fileChanges: FileChanges | null;
+  /** With recovery on: the workspace as a git tree when this segment began (src/oracle-recovery.ts), null if saving failed. */
+  startTree?: string | null;
 }
 
 export interface WorkspacePatch {
@@ -96,6 +98,9 @@ export type ProvenanceEvent =
   | ({ type: "watchdog" } & WatchdogEvent)
   /** The workspace patch again, after the hold queue ran approved calls at the end of the run (patches/finish.diff). */
   | { type: "finish_patch"; workspacePatch: StageArtifact["workspacePatch"] }
+  /** Recovery given the faulty result (src/oracle-recovery.ts): when it began, then what it did or why it did not run. */
+  | { type: "recovery_start"; mode: string; faulty: { kind: string; target: string }; at: string }
+  | ({ type: "recovery"; mode: string } & Record<string, unknown>)
   | { type: "stage_end"; artifact: StageArtifact }
   | { type: "run_end"; status: string; durationMs: number };
 

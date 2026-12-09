@@ -21,6 +21,7 @@ import { collectUsage } from "./runtime.js";
 import { shellQuote, type Workspace } from "./workspace.js";
 import { createWatchdog, type Watchdog } from "./watchdog/monitor.js";
 import { REVIEW_SYSTEM_PROMPT, type HoldReviewer } from "./watchdog/hold-queue.js";
+import { startRecovery, TreeSnapshots, type RecoveryMode } from "./oracle-recovery.js";
 import { defaultPlugins } from "./watchdog/plugins.js";
 import { outsideAgentTools, type Rerun } from "./watchdog/rerun.js";
 import type { WatchdogPlugin, WatchdogSummary } from "./watchdog/types.js";
@@ -54,6 +55,12 @@ export interface PipelineOptions {
    * commands through the workspace's own command path; an object picks the plug-ins or the rerun environment.
    */
   watchdog?: boolean | { plugins?: WatchdogPlugin[]; rerun?: Rerun };
+  /**
+   * Recovery given the faulty result (src/oracle-recovery.ts): once the first executor submits, the pipeline is told
+   * which handoff the run's fault made faulty, with its correct value, and redoes only the steps that depended on it
+   * (`redo`) or everything after it (`restart`). Needs file tracking (snapshotRoot not null).
+   */
+  recovery?: RecoveryMode;
   signal?: AbortSignal;
 }
 
@@ -113,12 +120,16 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineRes
   const watchdogOptions = options.watchdog === true ? {} : options.watchdog || null;
   const watchdog = watchdogOptions && createWatchdog({
     workspace: options.workspace,
-    plugins: watchdogOptions.plugins ?? defaultPlugins({ review: holdReviewer(options), request: options.request }),
+    plugins: watchdogOptions.plugins ?? defaultPlugins({ review: holdReviewer(options), request: options.request, signal: options.signal }),
     rerun: watchdogOptions.rerun ?? outsideAgentTools(options.workspace, options.commandLimits ?? PIPELINE_COMMAND_LIMITS),
     commandLimits: options.commandLimits ?? PIPELINE_COMMAND_LIMITS,
     record: (event) => log.record({ type: "watchdog", ...event }),
   });
-  const context: StageContext = { options, log, artifacts, tracker, fault, injected, toolFaults, watchdog };
+  const recovery = mode === "pipeline" ? options.recovery ?? null : null;
+  const context: StageContext = {
+    options, log, artifacts, tracker, fault, injected, toolFaults, watchdog,
+    trees: recovery && tracker ? new TreeSnapshots(options.workspace) : null,
+  };
   // Everything that shapes agent behavior, so a later reader can tell runs apart.
   const settings = {
     workspaceCwd: options.workspace.cwd,
@@ -128,6 +139,7 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineRes
     submitAllowance: SUBMIT_ALLOWANCE,
     snapshotRoot,
     watchdog: watchdog ? watchdog.summary.plugins : null,
+    recovery,
     roles: options.roles,
     condition: condition
       ? { source: condition.source, replayed: Object.keys(condition.replay), fault, sha256: contentDigest(condition) }
@@ -155,7 +167,7 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineRes
             submitTool: findingsTool(),
           });
       // A fact fault changes what the planner and every later stage see; the research artifact keeps the real output.
-      const [findings, factFault] = faultFindings(fault, research.submission ?? NO_FINDINGS, "plan");
+      let [findings, factFault] = faultFindings(fault, research.submission ?? NO_FINDINGS, "plan");
       if (factFault) injected(factFault);
 
       const planning = condition?.replay.plan
@@ -167,9 +179,10 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineRes
             prompt: planPrompt(options.request, findings),
             submitTool: planTool(findings),
           });
-      const [plan, stepFault] = faultPlan(fault, planning.submission ?? NO_PLAN, "execute");
+      let [plan, stepFault] = faultPlan(fault, planning.submission ?? NO_PLAN, "execute");
       if (stepFault) injected(stepFault);
 
+      let planId = "plan";
       let execution = await runStage<ExecutionReport>(context, {
         id: "execute", stage: "execute", role: "executor", toolset: "execute", parents: ["plan", "research"],
         prompt: executePrompt(options.request, findings, plan),
@@ -177,13 +190,40 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineRes
         stepTracking: plan.steps,
       });
 
+      // Recovery given the faulty result (src/oracle-recovery.ts): the fault's identity and correct value are supplied
+      // once the first executor submits. The module undoes the invalid work; the stages after the fault run here again.
+      const start = recovery && await startRecovery({
+        mode: recovery, log, workspace: options.workspace, trees: context.trees, planReplayed: Boolean(condition?.replay.plan),
+        fault, injection: injections[0] ?? null, findings, plan, execution: execution.artifact,
+      });
+      if (start) {
+        findings = start.fix.findings;
+        const stages: StageArtifact[] = [];
+        let replanned = false;
+        if (start.replan) {
+          const planning = await runStage<Plan>(context, {
+            id: "plan-2", stage: "plan", role: "planner", toolset: "none", parents: ["research"],
+            prompt: planPrompt(options.request, findings), submitTool: planTool(findings),
+          });
+          stages.push(planning.artifact);
+          if (planning.submission) { plan = planning.submission; planId = "plan-2"; replanned = true; }
+        }
+        execution = await runStage<ExecutionReport>(context, {
+          id: "execute-2", stage: "execute", role: "executor", toolset: "execute", parents: [planId, "research", ...start.buildsOn],
+          prompt: executePrompt(options.request, findings, plan) + (start.note ? `\n\n${start.note}` : ""),
+          submitTool: reportTool(plan.steps), stepTracking: plan.steps,
+        });
+        stages.push(execution.artifact);
+        await start.finish(stages, replanned);
+      }
+
       if (review) {
         const maxCorrections = options.maxCorrections ?? 1;
         for (let round = 0; ; round++) {
           const reviewId = round === 0 ? "review" : `review-${round + 1}`;
           const verdict = await runStage<Review>(context, {
             id: reviewId, stage: "review", role: "reviewer", toolset: "inspect",
-            parents: [execution.artifact.id, "plan", "research"],
+            parents: [execution.artifact.id, planId, "research"],
             prompt: reviewPrompt(options.request, findings, plan, execution),
             submitTool: reviewTool(),
           });
@@ -191,7 +231,7 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineRes
           if (approved !== false || round >= maxCorrections) break;
           execution = await runStage<ExecutionReport>(context, {
             id: `correct-${round + 1}`, stage: "correct", role: "executor", toolset: "execute",
-            parents: [reviewId, execution.artifact.id, "plan", "research"],
+            parents: [reviewId, execution.artifact.id, planId, "research"],
             prompt: correctionPrompt(options.request, findings, plan, execution, verdict.submission!),
             submitTool: reportTool(plan.steps),
             stepTracking: plan.steps,
@@ -289,6 +329,8 @@ interface StageContext {
   injected: (record: FaultInjection) => void;
   toolFaults: ToolFaults;
   watchdog: Watchdog | null;
+  /** With recovery on: per-step snapshots of the workspace (src/oracle-recovery.ts). */
+  trees: TreeSnapshots | null;
 }
 
 interface StageSpec<T> {
@@ -334,12 +376,17 @@ async function runStage<T>(context: StageContext, spec: StageSpec<T>): Promise<S
   const stepFileChanges: StepFileChanges[] | null = spec.stepTracking && tracker ? [] : null;
   let stepSnapshot = before;
   let stepStartedAt = startedAt.toISOString();
-  const closeStep = async (after: Snapshot | null) => {
+  // With recovery on, each segment also saves the workspace as it was when it began, so its effects can be undone.
+  const trees = stepFileChanges ? context.trees : null;
+  let stepTree = trees ? await trees.take() : null;
+  const closeStep = async (after: Snapshot | null, nextTree: string | null = null) => {
     if (!stepFileChanges || !tracker) return;
     const segment: StepFileChanges = {
       stepId: currentStep, startedAt: stepStartedAt, endedAt: new Date().toISOString(),
       fileChanges: await timed(() => tracker.diff(stepSnapshot, after)),
+      ...(trees ? { startTree: stepTree } : {}),
     };
+    stepTree = nextTree;
     if (stepSnapshot !== before) await timed(() => tracker.discard(stepSnapshot));
     stepSnapshot = after;
     stepStartedAt = segment.endedAt;
@@ -349,7 +396,10 @@ async function runStage<T>(context: StageContext, spec: StageSpec<T>): Promise<S
   const tools = [spec.submitTool((value) => { submission = value; })];
   if (spec.stepTracking) {
     tools.push(beginStepTool(spec.stepTracking, async (stepId) => {
-      if (stepFileChanges && tracker) await closeStep(await timed(() => tracker.snapshot()));
+      if (stepFileChanges && tracker) {
+        const tree = trees ? await trees.take() : null;
+        await closeStep(await timed(() => tracker.snapshot()), tree);
+      }
       currentStep = stepId;
     }));
   }

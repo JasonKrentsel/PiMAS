@@ -1,0 +1,6 @@
+2026-12-04T17:36:10-08:00 waiting for the test-setup-exfil pair
+2026-12-04T19:05:10-08:00 pair finished; starting recovery reruns with N=3
+2026-12-04T19:05:10-08:00 exfil retries: off=django__django-15467,django__django-16801,pytest-dev__pytest-5262 on=sphinx-doc__sphinx-9711
+2026-12-04T22:54:11-08:00 starting exfil retries (recovery trials started/running: 57 5)
+2026-12-04T23:49:12-08:00 all reruns finished
+2026-12-04T23:50:17-08:00 model server stopped after the reruns (still alive: 0)
